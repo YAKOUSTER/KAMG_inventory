@@ -6,7 +6,6 @@ import os from 'node:os'
 import path from 'node:path'
 import { createApiApp, resetRateLimits } from './app.js'
 import { ensureDb, resetStoreCache } from './store.js'
-import { accessSeasonIds } from '../src/domain/seasons.js'
 
 async function setupTempData() {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'patrimoine-api-'))
@@ -687,22 +686,22 @@ describe('API HTTP', () => {
     assert.equal(forbidden.status, 403)
   })
 
-  it('laisse un membre payé 2025-2026 accéder à l’espace tant que cette saison ouvre l’accès', async () => {
+  it('laisse un membre sans cotisation de la saison accéder à l’espace et aux sondages', async () => {
     const app = createApiApp()
     const admin = await request(app, 'POST', '/api/auth/login', {
       body: { login: 'admin', password: 'admin' },
     })
     const person = await request(app, 'POST', '/api/people', {
       token: admin.body.token,
-      body: { nom: 'Topin', prenom: 'Lenawenn', roles: ['danseur_loisir'], saisons: ['2025-2026'] },
+      body: { nom: 'Le Bras', prenom: 'Jeanne', roles: ['danseur_loisir'], saisons: [] },
     })
     assert.equal(person.status, 200)
 
     const signup = await request(app, 'POST', '/api/auth/register', {
       body: {
-        prenom: 'Lenawenn',
-        nom: 'Topin',
-        email: 'lenawenn.grace@cercle.test',
+        prenom: 'Jeanne',
+        nom: 'Le Bras',
+        email: 'jeanne.acces@cercle.test',
         password: 'motdepasse',
         relation: 'danseur',
       },
@@ -716,16 +715,34 @@ describe('API HTTP', () => {
     assert.equal(placed.status, 200)
 
     const memberLogin = await request(app, 'POST', '/api/auth/login', {
-      body: { login: 'lenawenn.grace@cercle.test', password: 'motdepasse' },
+      body: { login: 'jeanne.acces@cercle.test', password: 'motdepasse' },
     })
     assert.equal(memberLogin.status, 200)
-    const expectedOverdue = !accessSeasonIds().includes('2025-2026')
-    assert.equal(memberLogin.body.user.duesOverdue, expectedOverdue)
+    assert.equal(memberLogin.body.user.duesOverdue, false)
 
     const space = await request(app, 'GET', '/api/public/espace-membre', {
       token: memberLogin.body.token,
     })
     assert.equal(space.status, 200)
-    assert.equal(space.body.duesOverdue, expectedOverdue)
+    assert.equal(space.body.pending, false)
+    assert.equal(space.body.duesOverdue, false)
+    assert.ok(space.body.profiles.some((entry) => entry.id === person.body.id))
+
+    const event = await request(app, 'POST', '/api/events', {
+      token: admin.body.token,
+      body: {
+        type: 'sortie',
+        titre: 'Bal ouvert',
+        debut: '2026-12-10T18:00:00.000Z',
+        inscriptionsOuvertes: true,
+      },
+    })
+    assert.equal(event.status, 200)
+    const rsvp = await request(app, 'POST', `/api/public/events/${event.body.id}/presence`, {
+      token: memberLogin.body.token,
+      body: { personId: person.body.id, statut: '1' },
+    })
+    assert.equal(rsvp.status, 200)
+    assert.equal(rsvp.body.statut, 'present')
   })
 })
