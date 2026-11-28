@@ -29,7 +29,7 @@
     <v-progress-linear v-if="loading" indeterminate color="primary" class="mb-3" />
       <v-alert v-if="error" type="error" variant="tonal" class="mb-3">{{ error }}</v-alert>
       <v-btn
-        v-if="!mdAndUp && canOpenGestion && !pending && !duesOverdue"
+        v-if="!mdAndUp && canOpenGestion && !pending"
         color="primary"
         class="text-none mb-3"
         block
@@ -49,14 +49,6 @@
       <p v-if="auth.user?.signup?.childrenNames" class="text-body-2">
         Enfant(s) indiqué(s) : {{ auth.user.signup.childrenNames }}
       </p>
-      <v-btn v-if="!mdAndUp" variant="tonal" class="text-none mt-2" @click="logout">
-        Déconnexion
-      </v-btn>
-    </section>
-
-    <section v-else-if="duesOverdue" class="member-waiting">
-      <h2>Cotisation à renouveler</h2>
-      <p>{{ duesMessage }}</p>
       <v-btn v-if="!mdAndUp" variant="tonal" class="text-none mt-2" @click="logout">
         Déconnexion
       </v-btn>
@@ -200,7 +192,7 @@
     </template>
 
     <BottomTabBar
-      v-if="!mdAndUp && !pending && !duesOverdue"
+      v-if="!mdAndUp && !pending"
       :items="memberTabs"
       :active-id="tab"
       label="Espace membres"
@@ -313,7 +305,6 @@ import SortieFiche from '@/components/SortieFiche.vue'
 import BottomTabBar from '@/components/BottomTabBar.vue'
 import { useAuthStore } from '@/stores/auth'
 import { canAccessGestion, gestionHomePath } from '@/domain/gestionNav'
-import { DUES_OVERDUE_MESSAGE } from '@/domain/memberAccount'
 import { memberSpaceQuery } from '@/domain/memberSpaceNav'
 
 const route = useRoute()
@@ -321,14 +312,12 @@ const router = useRouter()
 const auth = useAuthStore()
 const display = useDisplay()
 const mdAndUp = computed(() => display.mdAndUp.value)
-const canOpenGestion = computed(() => canAccessGestion(auth.user) && !auth.user?.duesOverdue && !duesOverdue.value)
+const canOpenGestion = computed(() => canAccessGestion(auth.user))
 const gestionHome = computed(() => gestionHomePath(auth.user))
 const memberDisplayName = computed(() => String(auth.user?.nom || auth.user?.login || '').trim())
 const loading = ref(true)
 const error = ref('')
 const pending = ref(false)
-const duesOverdue = ref(false)
-const duesMessage = ref(DUES_OVERDUE_MESSAGE)
 const data = ref(null)
 const tab = ref(route.query.onglet || 'accueil')
 const agendaMode = ref('events')
@@ -362,12 +351,10 @@ const upcomingCards = computed(() =>
   filterEventsByGroup(data.value?.events?.upcoming || [], groupFilter.value),
 )
 const personItems = computed(() =>
-  (data.value?.profiles || [])
-    .filter((person) => person.actif)
-    .map((person) => ({
-      title: memberRsvpLabel(person, data.value?.people || [], data.value?.profiles || []),
-      value: person.id,
-    })),
+  (data.value?.profiles || []).map((person) => ({
+    title: memberRsvpLabel(person, data.value?.people || [], data.value?.profiles || []),
+    value: person.id,
+  })),
 )
 const showSortieFiche = computed(
   () => eventIsSortie(selectedEvent.value) && sortieHasContent(selectedEvent.value?.sortie),
@@ -422,15 +409,13 @@ onMounted(async () => {
   try {
     const payload = await api.publicMemberSpace()
     pending.value = Boolean(payload.pending)
-    duesOverdue.value = Boolean(payload.duesOverdue || auth.user?.duesOverdue)
-    duesMessage.value = payload.message || DUES_OVERDUE_MESSAGE
-    if (payload.pending || payload.duesOverdue) {
+    if (payload.pending) {
       data.value = null
       return
     }
     data.value = payload
     applyEventCatalog(payload.eventCatalog)
-    const rsvpIds = (payload.profiles || []).filter((person) => person.actif).map((person) => person.id)
+    const rsvpIds = (payload.profiles || []).map((person) => person.id)
     const stored = readStoredPresencePersonId(payload.profiles || [])
     selectedPersonId.value =
       (stored && rsvpIds.includes(stored) ? stored : rsvpIds[0]) || payload.profiles?.[0]?.id || ''
