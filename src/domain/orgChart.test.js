@@ -58,7 +58,7 @@ describe('orgChartFromPeople', () => {
     assert.deepEqual(danseurs.people.map((person) => person.id), ['6', '7'])
   })
 
-  it('n’affiche que les adhérents actifs et range les autres en bas', () => {
+  it('garde les fiches paramétrées même sans adhésion de la saison', () => {
     const people = [
       active({ id: 'ca', prenom: 'Sterenn', nom: 'F', tags: ['ca_president'] }),
       {
@@ -69,17 +69,20 @@ describe('orgChartFromPeople', () => {
         saisons: ['2024-2025'],
         adhesions: [{ seasonId: '2024-2025', methode: 'cheque' }],
       },
-      active({ id: 'hors', prenom: 'Anne-Marie', nom: 'Gibelot', roles: ['membre'] }),
+      { id: 'hors', prenom: 'Anne-Marie', nom: 'Gibelot', roles: ['membre'], saisons: [] },
     ]
-    const chart = orgChartFromPeople(people, NOW)
+    const chart = orgChartFromPeople(people, new Date('2026-11-10T12:00:00'))
     assert.deepEqual(
       chart.map((section) => section.id),
       ['ca', ORG_LEFTOVER_SECTION_ID],
     )
     const ca = chart.find((section) => section.id === 'ca')
-    assert.deepEqual(ca.slots.flatMap((slot) => slot.people.map((person) => person.id)), ['ca'])
+    assert.deepEqual(
+      ca.slots.flatMap((slot) => slot.people.map((person) => person.id)),
+      ['ca', 'old'],
+    )
     const leftover = chart.find((section) => section.id === ORG_LEFTOVER_SECTION_ID)
-    assert.equal(leftover.label, 'Adhérents actifs hors groupes, commissions ou CA')
+    assert.equal(leftover.label, 'Adhérents hors groupes, commissions ou CA')
     assert.equal(leftover.icon, 'mdi-account-heart-outline')
     assert.deepEqual(leftover.slots[0].people.map((person) => person.id), ['hors'])
   })
