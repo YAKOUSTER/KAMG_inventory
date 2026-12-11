@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import {
   EVENT_GROUPS,
   danceGroupSelectItems,
+  eventBelongsToGroup,
   eventRsvpReservedLabel,
+  filterEventsByGroup,
+  filterEventsByGroups,
   loansVisibleToMember,
   peopleForEventRsvp,
   personCanRsvpToEvent,
@@ -15,6 +18,28 @@ describe('eventGroups', () => {
   it('ne propose plus Monitorat', () => {
     assert.ok(!EVENT_GROUPS.some((group) => group.id === 'monitorat'))
     assert.ok(!danceGroupSelectItems().some((item) => item.value === 'monitorat'))
+  })
+
+  it('ajoute Fest-noz aux filtres calendrier, pas aux groupes de danse', () => {
+    assert.ok(EVENT_GROUPS.some((group) => group.id === 'fest_noz' && group.label === 'Fest-noz'))
+    assert.ok(!danceGroupSelectItems().some((item) => item.value === 'fest_noz'))
+  })
+
+  it('filtre les fest-noz même sans groupe enregistré', () => {
+    const fest = { id: 'f1', kinds: ['fest_noz'], titre: 'Fest-noz Plouzané', groupes: [] }
+    const sortie = { id: 's1', kinds: ['sortie'], titre: '[SORTIE] Festival', groupes: ['sortie'] }
+    const tagged = { id: 'f2', kinds: [], titre: 'Bal', groupes: ['fest_noz'] }
+    assert.equal(eventBelongsToGroup(fest, 'fest_noz'), true)
+    assert.equal(eventBelongsToGroup(sortie, 'fest_noz'), false)
+    assert.equal(eventBelongsToGroup(tagged, 'fest_noz'), true)
+    assert.deepEqual(
+      filterEventsByGroup([fest, sortie, tagged], 'fest_noz').map((event) => event.id),
+      ['f1', 'f2'],
+    )
+    assert.deepEqual(
+      filterEventsByGroups([fest, sortie], ['fest_noz', 'sortie']).map((event) => event.id),
+      ['f1', 's1'],
+    )
   })
 
   it('autorise le RSVP seulement aux groupes concernés', () => {

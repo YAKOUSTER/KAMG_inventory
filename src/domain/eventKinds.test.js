@@ -6,6 +6,7 @@ import {
   eventTitleRest,
   eventKindsOf,
   eventMatchesKindFilter,
+  groupesFromKinds,
   inferEventKinds,
   kindsAreRepetition,
   kindsAllowRecurrence,
@@ -71,6 +72,13 @@ describe('eventTitleRest', () => {
   it('retire les préfixes connus', () => {
     assert.equal(eventTitleRest('[SORTIE] Festival de Lorient'), 'Festival de Lorient')
     assert.equal(eventTitleRest('Répétition Tremplin/Ado'), '')
+  })
+})
+
+describe('groupesFromKinds', () => {
+  it('associe un fest-noz à son propre filtre, pas à Sortie', () => {
+    assert.deepEqual(groupesFromKinds(['fest_noz']), ['fest_noz'])
+    assert.deepEqual(groupesFromKinds(['sortie']), ['sortie'])
   })
 })
 

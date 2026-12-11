@@ -231,6 +231,39 @@ describe('API HTTP', () => {
     assert.equal(catalog.status, 200)
     assert.equal(catalog.body.kinds.find((entry) => entry.id === 'sortie')?.label, 'Sortie du cercle')
     assert.equal(catalog.body.groups.find((entry) => entry.id === 'ado')?.label, 'Groupe ado')
+    assert.ok(catalog.body.groups.some((entry) => entry.id === 'fest_noz'))
+  })
+
+  it('filtre le calendrier ICS sur les fest-noz', async () => {
+    const app = createApiApp()
+    const login = await request(app, 'POST', '/api/auth/login', {
+      body: { login: 'admin', password: 'admin' },
+    })
+    const fest = await request(app, 'POST', '/api/events', {
+      token: login.body.token,
+      body: {
+        kinds: ['fest_noz'],
+        titre: 'Plouzané',
+        debut: '2026-12-12T20:00:00.000Z',
+        publie: true,
+      },
+    })
+    assert.equal(fest.status, 200)
+    const sortie = await request(app, 'POST', '/api/events', {
+      token: login.body.token,
+      body: {
+        kinds: ['sortie'],
+        titre: 'Festival du cercle',
+        debut: '2026-12-13T14:00:00.000Z',
+        publie: true,
+      },
+    })
+    assert.equal(sortie.status, 200)
+
+    const festIcs = await request(app, 'GET', '/api/public/calendar.ics?groupes=fest_noz')
+    assert.equal(festIcs.status, 200)
+    assert.match(festIcs.body.raw || '', /Plouzané/)
+    assert.doesNotMatch(festIcs.body.raw || '', /Festival du cercle/)
   })
 
   it('inscrit un membre, le range, puis autorise le sondage sur sa fiche', async () => {
@@ -247,7 +280,7 @@ describe('API HTTP', () => {
       body: {
         type: 'sortie',
         titre: 'Sortie test',
-        debut: '2026-12-10T17:00:00.000Z',
+        debut: '2027-03-10T17:00:00.000Z',
         inscriptionsOuvertes: true,
       },
     })

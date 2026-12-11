@@ -59,7 +59,8 @@ const GROUP_PATTERNS = [
   { id: 'concours', pattern: /concours/i },
   { id: 'loisir', pattern: /loisir/i },
   { id: 'gwennyn', pattern: /gwennyn/i },
-  { id: 'sortie', pattern: /sortie|spectacle|fest-noz|défilé|defile|festival/i },
+  { id: 'fest_noz', pattern: /fest-?noz/i },
+  { id: 'sortie', pattern: /sortie|spectacle|défilé|defile|festival/i },
   { id: 'commission', pattern: /commission|deadline/i },
 ]
 

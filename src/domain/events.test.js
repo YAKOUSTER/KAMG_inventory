@@ -204,6 +204,7 @@ describe('event lists', () => {
     )
     assert.equal(event.type, 'sortie')
     assert.equal(event.horsCercle, true)
+    assert.deepEqual(event.groupes, ['fest_noz'])
     assert.equal(event.inscriptionsOuvertes, false)
     assert.equal(eventIsHorsCercle(event), true)
     assert.equal(publicEventSummary(event).horsCercle, true)
