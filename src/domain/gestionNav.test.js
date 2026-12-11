@@ -4,6 +4,7 @@ import {
   canAccessGestion,
   gestionAreaForPath,
   gestionHomePath,
+  gestionHomeShortcuts,
   linkMatchesPath,
   toolbarLinksForArea,
   visibleGestionAreas,
@@ -80,6 +81,30 @@ describe('navigation gestion', () => {
     assert.equal(gestionAreaForPath('/utilisateurs', admin), null)
     assert.equal(linkMatchesPath({ to: '/', exact: true }, '/inventaire'), false)
     assert.equal(linkMatchesPath({ to: '/', exact: true }, '/'), true)
+  })
+
+  it('liste les raccourcis d’accueil dans l’ordre demandé', () => {
+    assert.deepEqual(
+      gestionHomeShortcuts(admin).map((item) => item.title),
+      ['Information du cercle', 'Calendrier du cercle', 'Membres', 'Inventaire'],
+    )
+    assert.deepEqual(
+      gestionHomeShortcuts(admin).map((item) => item.to),
+      ['/contenus', '/agenda', '/adhesions', '/inventaire'],
+    )
+    assert.equal(
+      gestionHomeShortcuts(admin, { pendingMembers: 2 }).find((item) => item.id === 'membres')?.to,
+      '/a-ranger',
+    )
+    assert.equal(
+      gestionHomeShortcuts(admin, { pendingMembers: 2 }).find((item) => item.id === 'membres')?.badge,
+      '2',
+    )
+    const libre = { role: 'membre', custom: true, permissions: ['agenda.libre'] }
+    assert.deepEqual(
+      gestionHomeShortcuts(libre).map((item) => item.id),
+      ['calendrier'],
+    )
   })
 
   it('ouvre À ranger depuis l’onglet Membres s’il y a des inscriptions en attente', () => {

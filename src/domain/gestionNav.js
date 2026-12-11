@@ -163,3 +163,47 @@ export function canAccessGestion(user) {
   if (visibleGestionAreas(user).length > 0) return true
   return can(user, 'users.manage') || can(user, 'settings.manage') || can(user, 'audit.read')
 }
+
+export const GESTION_HOME_SHORTCUTS = [
+  {
+    id: 'infos',
+    title: 'Information du cercle',
+    icon: 'mdi-book-open-page-variant-outline',
+    to: '/contenus',
+    permission: 'content.read',
+  },
+  {
+    id: 'calendrier',
+    title: 'Calendrier du cercle',
+    icon: 'mdi-calendar-month-outline',
+    to: '/agenda',
+    permissionAny: ['agenda.read', 'agenda.write', 'agenda.libre'],
+  },
+  {
+    id: 'membres',
+    title: 'Membres',
+    icon: 'mdi-account-group-outline',
+    to: '/adhesions',
+    permission: 'people.read',
+  },
+  {
+    id: 'inventaire',
+    title: 'Inventaire',
+    icon: 'mdi-hanger',
+    to: '/inventaire',
+    permission: 'items.read',
+  },
+]
+
+export function gestionHomeShortcuts(user, { pendingMembers = 0 } = {}) {
+  const membresHome = visibleGestionAreas(user, { pendingMembers }).find((area) => area.id === 'membres')?.home
+  return GESTION_HOME_SHORTCUTS.filter((item) => linkAllowed(item, user)).map((item) => {
+    if (item.id !== 'membres') return { ...item, badge: '' }
+    const count = Number(pendingMembers) || 0
+    return {
+      ...item,
+      to: membresHome || item.to,
+      badge: count > 0 ? String(count) : '',
+    }
+  })
+}
