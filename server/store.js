@@ -9,6 +9,7 @@ import { isLoanable, normalizeItem } from '../src/domain/item.js'
 import { appendStockMovement, countLowStock } from '../src/domain/stock.js'
 import { applyReturnUpdate, countOpenTasks } from '../src/domain/itemTasks.js'
 import { ROLE_PRESETS, can, publicUser, resolveUserAccess } from '../src/domain/auth.js'
+import { userGestionDomainIds } from '../src/domain/gestionNav.js'
 import {
   canRsvpAsPerson,
   displayNameFromSignup,
@@ -2178,6 +2179,35 @@ export async function userFromToken(token, options = {}) {
 export async function listUsers(options = {}) {
   const db = await readDb(options)
   return db.users.map(publicUser)
+}
+
+function staffDisplayName(user, people = []) {
+  const ids = Array.isArray(user?.personIds) ? user.personIds : []
+  for (const id of ids) {
+    const person = people.find((entry) => entry.id === id)
+    const name = personDisplayName(person)
+    if (name) return name
+  }
+  return String(user?.nom || user?.login || '').trim()
+}
+
+export async function listGestionStaff(options = {}) {
+  const db = await readDb(options)
+  const people = db.people || []
+  return (db.users || [])
+    .filter((user) => !isDisabledUser(user) && !isPendingPlacement(user))
+    .map((user) => {
+      const pub = publicUser(user)
+      return {
+        id: pub.id,
+        nom: staffDisplayName(user, people) || 'Sans nom',
+        role: pub.role,
+        status: pub.status,
+        permissions: pub.permissions,
+      }
+    })
+    .filter((user) => userGestionDomainIds(user).length)
+    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
 }
 
 export async function createUser(payload, options = {}) {

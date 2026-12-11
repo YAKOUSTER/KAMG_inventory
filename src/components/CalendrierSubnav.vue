@@ -50,7 +50,7 @@ const links = computed(() => visibleAreaLinks(
   background: rgba(83, 115, 106, 0.12);
 }
 
-@media (min-width: 960px) {
+@media (max-width: 959px) {
   .calendrier-subnav {
     display: none;
   }

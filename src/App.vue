@@ -130,6 +130,30 @@
 
       <v-main>
         <v-container class="page-container" fluid>
+          <div
+            v-if="!mdAndUp && areaToolbarLinks.length > 1"
+            class="area-toolbar area-toolbar--mobile"
+          >
+            <v-btn
+              v-for="link in areaToolbarLinks"
+              :key="link.to"
+              :to="link.to"
+              variant="text"
+              size="small"
+              class="area-toolbar__link text-none"
+              active-class=""
+              exact-active-class=""
+              :class="{ 'v-btn--active': linkMatchesPath(link, route.path) }"
+            >
+              <v-badge
+                :content="pendingMembersBadge"
+                color="warning"
+                :model-value="link.to === '/a-ranger' && Boolean(pendingMembersBadge)"
+              >
+                {{ link.title }}
+              </v-badge>
+            </v-btn>
+          </div>
           <v-alert v-if="inventory.error" type="error" class="mb-4" closable @click:close="inventory.error = ''">
             {{ inventory.error }}
           </v-alert>
@@ -178,27 +202,6 @@
             </v-list-item>
           </template>
           <v-list-subheader>Compte</v-list-subheader>
-          <v-list-item
-            v-if="auth.can('users.manage')"
-            title="Comptes et accès"
-            prepend-icon="mdi-account-key-outline"
-            to="/utilisateurs"
-            @click="moreOpen = false"
-          />
-          <v-list-item
-            v-if="auth.can('audit.read')"
-            title="Journal d’activité"
-            prepend-icon="mdi-history"
-            to="/journal"
-            @click="moreOpen = false"
-          />
-          <v-list-item
-            v-if="auth.can('settings.manage')"
-            title="Paramètres"
-            prepend-icon="mdi-cog-outline"
-            to="/parametres"
-            @click="moreOpen = false"
-          />
           <v-list-item title="Déconnexion" prepend-icon="mdi-logout" @click="onMoreLogout" />
           <PushNotificationsToggle @click="moreOpen = false" />
           </v-list>
@@ -262,20 +265,24 @@ const pendingMembersBadge = computed(() =>
 const roleLabel = computed(() => ROLES.find((role) => role.id === auth.user?.role)?.label || auth.user?.role)
 
 const mobileTabs = computed(() => [
-  ...areas.value.map((area) => ({
-    id: area.id,
-    label: area.short,
-    icon: area.icon,
-    activeIcon: area.activeIcon || area.icon,
-    to: area.home,
-    badge: area.id === 'membres' ? pendingMembersBadge.value : '',
-  })),
+  ...areas.value
+    .filter((area) => area.id !== 'parametres')
+    .map((area) => ({
+      id: area.id,
+      label: area.short,
+      icon: area.icon,
+      activeIcon: area.activeIcon || area.icon,
+      to: area.home,
+      badge: area.id === 'membres' ? pendingMembersBadge.value : '',
+    })),
   { id: 'more', label: 'Plus', icon: 'mdi-dots-horizontal', activeIcon: 'mdi-dots-horizontal' },
 ])
 
-const mobileActiveId = computed(() =>
-  moreOpen.value ? 'more' : currentArea.value?.id || 'more',
-)
+const mobileActiveId = computed(() => {
+  if (moreOpen.value) return 'more'
+  if (!currentArea.value || currentArea.value.id === 'parametres') return 'more'
+  return currentArea.value.id
+})
 
 function onMobileTab(id) {
   if (id === 'more') {
@@ -474,6 +481,21 @@ watch(
 .area-toolbar__link.v-btn--active {
   color: var(--kamg-deep) !important;
   background: rgba(83, 115, 106, 0.12);
+}
+
+.area-toolbar--mobile {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 0.15rem;
+  min-height: 40px;
+  margin: 0 0 0.75rem;
+  padding: 0 0 0.5rem;
+  border: 0;
+  background: var(--kamg-mist);
+  -webkit-overflow-scrolling: touch;
 }
 
 .nav-icon-btn,

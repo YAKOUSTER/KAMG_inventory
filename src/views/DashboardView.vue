@@ -24,6 +24,8 @@
         <span class="home-shortcut__title">{{ card.title }}</span>
       </router-link>
     </div>
+
+    <GestionStaffByDomain />
   </div>
 </template>
 
@@ -32,6 +34,7 @@ import { computed, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useInventoryStore } from '@/stores/inventory'
 import { gestionHomeShortcuts } from '@/domain/gestionNav'
+import GestionStaffByDomain from '@/components/GestionStaffByDomain.vue'
 
 const auth = useAuthStore()
 const inventory = useInventoryStore()
@@ -89,16 +92,28 @@ const shortcuts = computed(() =>
 
 @media (max-width: 600px) {
   .home-shortcuts {
-    grid-template-columns: 1fr;
-    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .home-shortcut {
     min-height: 0;
-    flex-direction: row;
-    align-items: center;
-    gap: 14px;
-    padding: 16px;
+    gap: 10px;
+    padding: 14px 12px;
+  }
+
+  .home-shortcut__icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  .home-shortcut__icon :deep(.v-icon) {
+    font-size: 22px !important;
+  }
+
+  .home-shortcut__title {
+    font-size: 0.92rem;
   }
 }
 </style>

@@ -6,13 +6,13 @@
         {{ cart.items.length }} pièce{{ cart.items.length > 1 ? 's' : '' }}
       </v-chip>
       <v-spacer />
-      <v-btn variant="text" to="/inventaire">Continuer l’inventaire</v-btn>
+      <v-btn variant="text" to="/inventaire/fiches">Continuer l’inventaire</v-btn>
     </div>
 
     <v-alert v-if="!cart.items.length" type="info" variant="tonal">
       Le panier est vide. Parcourez l’inventaire et touchez « Emprunter » sur les pièces disponibles.
       <div class="mt-3">
-        <v-btn color="primary" to="/inventaire">Voir l’inventaire</v-btn>
+        <v-btn color="primary" to="/inventaire/fiches">Voir l’inventaire</v-btn>
       </div>
     </v-alert>
 

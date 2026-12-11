@@ -2,6 +2,10 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { canUseMemberSpace, canVisitAppRoute, homePath } from '@/domain/memberAccount'
 import DashboardView from '@/views/DashboardView.vue'
+import InfosDashboardView from '@/views/InfosDashboardView.vue'
+import MembresDashboardView from '@/views/MembresDashboardView.vue'
+import CalendrierDashboardView from '@/views/CalendrierDashboardView.vue'
+import InventoryDashboardView from '@/views/InventoryDashboardView.vue'
 import InventoryView from '@/views/InventoryView.vue'
 import LoansView from '@/views/LoansView.vue'
 import LoanDetailView from '@/views/LoanDetailView.vue'
@@ -31,7 +35,16 @@ const routes = [
     meta: { member: true, publicLayout: 'member' },
   },
   { path: '/', name: 'dashboard', component: DashboardView, meta: { permission: 'items.read' } },
-  { path: '/inventaire', name: 'inventory', component: InventoryView, meta: { permission: 'items.read' } },
+  { path: '/infos', name: 'infos-home', component: InfosDashboardView, meta: { permission: 'content.read' } },
+  { path: '/membres', name: 'membres-home', component: MembresDashboardView, meta: { permission: 'people.read' } },
+  {
+    path: '/calendrier',
+    name: 'calendrier-home',
+    component: CalendrierDashboardView,
+    meta: { permissionAny: ['agenda.read', 'agenda.write', 'agenda.libre'] },
+  },
+  { path: '/inventaire', name: 'inventory-home', component: InventoryDashboardView, meta: { permission: 'items.read' } },
+  { path: '/inventaire/fiches', name: 'inventory', component: InventoryView, meta: { permission: 'items.read' } },
   { path: '/pieces/nouvelle', name: 'item-create', component: () => import('@/views/ItemEditView.vue'), meta: { permission: 'items.create' } },
   { path: '/pieces/:id', name: 'item-detail', component: () => import('@/views/ItemDetailView.vue'), props: true, meta: { permission: 'items.read' } },
   { path: '/pieces/:id/modifier', name: 'item-edit', component: () => import('@/views/ItemEditView.vue'), props: true, meta: { permission: 'items.update' } },
