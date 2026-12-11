@@ -1,7 +1,7 @@
 <template>
   <div class="inventory-page">
     <div class="d-flex flex-wrap align-center ga-3 page-header">
-      <h1 class="text-h5 text-md-h4 page-title">Inventaire</h1>
+      <h1 class="text-h5 text-md-h4 page-title">Fiches</h1>
       <v-spacer />
       <v-btn v-if="mdAndUp" variant="tonal" @click="tableView = !tableView">
         {{ tableView ? 'Cartes' : 'Tableau' }}
@@ -316,7 +316,7 @@ function addToCart(item) {
 
 function resetFilters() {
   Object.assign(filters, defaultFilters(), { categorie: 'Tout' })
-  router.replace({ path: '/inventaire' })
+  router.replace({ path: '/inventaire/fiches' })
 }
 
 onMounted(() => inventory.refresh().catch(() => {}))

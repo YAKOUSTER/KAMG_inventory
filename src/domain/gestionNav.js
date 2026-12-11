@@ -21,10 +21,17 @@ export const GESTION_AREAS = [
     links: [
       {
         to: '/inventaire',
-        title: 'Inventaire',
+        title: 'Tableau de bord',
+        icon: 'mdi-view-dashboard-outline',
+        permission: 'items.read',
+        exact: true,
+      },
+      {
+        to: '/inventaire/fiches',
+        title: 'Fiches',
         icon: 'mdi-hanger',
         permission: 'items.read',
-        match: ['/inventaire', '/pieces'],
+        match: ['/inventaire/fiches', '/pieces'],
       },
       {
         to: '/emprunts',

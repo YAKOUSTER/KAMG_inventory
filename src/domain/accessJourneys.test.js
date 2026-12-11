@@ -7,6 +7,7 @@ import { canUseMemberSpace, canVisitAppRoute, homePath } from './memberAccount.j
 const ROUTES = [
   { path: '/', permission: 'items.read' },
   { path: '/inventaire', permission: 'items.read' },
+  { path: '/inventaire/fiches', permission: 'items.read' },
   { path: '/pieces/nouvelle', permission: 'items.create' },
   { path: '/emprunts', permission: 'loans.read' },
   { path: '/panier', permission: 'loans.write' },

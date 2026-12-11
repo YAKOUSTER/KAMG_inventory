@@ -31,11 +31,11 @@ describe('navigation gestion', () => {
     assert.equal(areas.find((area) => area.id === 'costume').home, '/inventaire')
     assert.deepEqual(
       areas.find((area) => area.id === 'costume').links.map((link) => link.title),
-      ['Inventaire', 'Emprunts', 'Panier'],
+      ['Tableau de bord', 'Fiches', 'Emprunts', 'Panier'],
     )
     assert.deepEqual(
       toolbarLinksForArea(areas.find((area) => area.id === 'costume')).map((link) => link.title),
-      ['Inventaire', 'Emprunts'],
+      ['Tableau de bord', 'Fiches', 'Emprunts'],
     )
     assert.deepEqual(
       areas.find((area) => area.id === 'membres').links.map((link) => link.title),
@@ -72,6 +72,7 @@ describe('navigation gestion', () => {
   it('reconnaît la partie d’après l’URL', () => {
     assert.equal(gestionAreaForPath('/', admin)?.id, 'accueil')
     assert.equal(gestionAreaForPath('/inventaire', admin)?.id, 'costume')
+    assert.equal(gestionAreaForPath('/inventaire/fiches', admin)?.id, 'costume')
     assert.equal(gestionAreaForPath('/pieces/abc', admin)?.id, 'costume')
     assert.equal(gestionAreaForPath('/emprunts/1', admin)?.id, 'costume')
     assert.equal(gestionAreaForPath('/panier', admin)?.id, 'costume')
@@ -87,6 +88,8 @@ describe('navigation gestion', () => {
     assert.equal(gestionAreaForPath('/utilisateurs', admin), null)
     assert.equal(linkMatchesPath({ to: '/', exact: true }, '/inventaire'), false)
     assert.equal(linkMatchesPath({ to: '/', exact: true }, '/'), true)
+    assert.equal(linkMatchesPath({ to: '/inventaire', exact: true }, '/inventaire/fiches'), false)
+    assert.equal(linkMatchesPath({ to: '/inventaire', exact: true }, '/inventaire'), true)
   })
 
   it('liste les raccourcis d’accueil dans l’ordre demandé', () => {
