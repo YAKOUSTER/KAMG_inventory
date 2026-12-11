@@ -1,5 +1,3 @@
-import { isActiveMember } from './person.js'
-
 function personName(person) {
   const prenom = String(person?.prenom || '').trim()
   const nom = String(person?.nomUsage || person?.nom || '').trim()
@@ -251,7 +249,7 @@ function fillSection(section, people) {
 
 export const ORG_LEFTOVER_SECTION_ID = 'adherents_hors_groupes'
 export const ORG_LEFTOVER_SLOT_ID = 'adherent_hors_groupe'
-export const ORG_LEFTOVER_LABEL = 'Adhérents actifs hors groupes, commissions ou CA'
+export const ORG_LEFTOVER_LABEL = 'Adhérents hors groupes, commissions ou CA'
 
 function collectChartPersonIds(sections = []) {
   const ids = new Set()
@@ -285,11 +283,11 @@ function leftoverSection(people) {
   }
 }
 
-export function orgChartFromPeople(people = [], now = new Date()) {
-  const active = (people || []).filter((person) => isActiveMember(person, now))
-  const chart = ORG_CHART_SECTIONS.map((section) => fillSection(section, active)).filter(Boolean)
+export function orgChartFromPeople(people = []) {
+  const roster = (people || []).filter((person) => person?.id)
+  const chart = ORG_CHART_SECTIONS.map((section) => fillSection(section, roster)).filter(Boolean)
   const placed = collectChartPersonIds(chart)
-  const leftover = sortPeople(active.filter((person) => person?.id && !placed.has(person.id)))
+  const leftover = sortPeople(roster.filter((person) => !placed.has(person.id)))
   const extra = leftoverSection(leftover)
   if (extra) chart.push(extra)
   return chart
