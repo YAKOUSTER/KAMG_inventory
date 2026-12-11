@@ -83,6 +83,7 @@ export const api = {
   upload: (filename, dataUrl, prefix) =>
     request('/api/uploads', { method: 'POST', body: { filename, dataUrl, prefix } }),
   users: () => request('/api/users'),
+  gestionStaff: () => request('/api/gestion/staff'),
   createUser: (body) => request('/api/users', { method: 'POST', body }),
   updateUser: (id, body) => request(`/api/users/${id}`, { method: 'PUT', body }),
   deleteUser: (id) => request(`/api/users/${id}`, { method: 'DELETE' }),

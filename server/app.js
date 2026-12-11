@@ -29,6 +29,7 @@ import {
   logout,
   userFromToken,
   listUsers,
+  listGestionStaff,
   createUser,
   updateUser,
   deleteUser,
@@ -78,6 +79,7 @@ import { securityHeaders } from './security.js'
 import { createRateLimiter, loginRateLimitKey, resetRateLimits } from './rateLimit.js'
 import { clientIp, requestOrigin } from './requestMeta.js'
 import { APP_CALENDAR_ICS_ALIASES } from '../src/domain/agendaSettings.js'
+import { GESTION_STAFF_READ_PERMISSIONS } from '../src/domain/gestionNav.js'
 
 export { resetRateLimits, requestOrigin }
 
@@ -539,6 +541,11 @@ export function createApiApp() {
     handle((req) => placeMember(req.params.id, req.body || {}, { actor: req.user })),
   )
 
+  app.get(
+    '/api/gestion/staff',
+    authAny(GESTION_STAFF_READ_PERMISSIONS),
+    handle(() => listGestionStaff()),
+  )
   app.get('/api/users', auth('users.manage'), handle(() => listUsers()))
   app.post(
     '/api/users',

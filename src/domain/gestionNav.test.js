@@ -6,7 +6,9 @@ import {
   gestionHomePath,
   gestionHomeShortcuts,
   linkMatchesPath,
+  staffByGestionDomain,
   toolbarLinksForArea,
+  userGestionDomainIds,
   visibleGestionAreas,
 } from './gestionNav.js'
 
@@ -19,19 +21,21 @@ describe('navigation gestion', () => {
     const areas = visibleGestionAreas(admin)
     assert.deepEqual(
       areas.map((area) => area.id),
-      ['costume', 'calendrier', 'membres', 'infos'],
+      ['accueil', 'costume', 'calendrier', 'membres', 'infos'],
     )
     assert.deepEqual(
       areas.map((area) => area.fullTitle),
-      ['Gestion costume', 'Gestion calendrier', 'Membres et invités', 'Newsletters / Infos'],
+      ['Accueil gestionnaire', 'Gestion costume', 'Gestion calendrier', 'Membres et invités', 'Newsletters / Infos'],
     )
+    assert.equal(areas.find((area) => area.id === 'accueil').home, '/')
+    assert.equal(areas.find((area) => area.id === 'costume').home, '/inventaire')
     assert.deepEqual(
       areas.find((area) => area.id === 'costume').links.map((link) => link.title),
-      ['Accueil', 'Inventaire', 'Emprunts', 'Panier'],
+      ['Inventaire', 'Emprunts', 'Panier'],
     )
     assert.deepEqual(
       toolbarLinksForArea(areas.find((area) => area.id === 'costume')).map((link) => link.title),
-      ['Accueil', 'Inventaire', 'Emprunts'],
+      ['Inventaire', 'Emprunts'],
     )
     assert.deepEqual(
       areas.find((area) => area.id === 'membres').links.map((link) => link.title),
@@ -66,6 +70,8 @@ describe('navigation gestion', () => {
   })
 
   it('reconnaît la partie d’après l’URL', () => {
+    assert.equal(gestionAreaForPath('/', admin)?.id, 'accueil')
+    assert.equal(gestionAreaForPath('/inventaire', admin)?.id, 'costume')
     assert.equal(gestionAreaForPath('/pieces/abc', admin)?.id, 'costume')
     assert.equal(gestionAreaForPath('/emprunts/1', admin)?.id, 'costume')
     assert.equal(gestionAreaForPath('/panier', admin)?.id, 'costume')
@@ -105,6 +111,46 @@ describe('navigation gestion', () => {
       gestionHomeShortcuts(libre).map((item) => item.id),
       ['calendrier'],
     )
+  })
+
+  it('ouvre l’accueil gestionnaire, pas l’inventaire, depuis Gestion', () => {
+    assert.equal(gestionHomePath(admin), '/')
+    assert.equal(gestionHomePath(lecteur), '/')
+    assert.equal(gestionAreaForPath('/', admin)?.id, 'accueil')
+    assert.notEqual(gestionAreaForPath('/', admin)?.id, 'costume')
+  })
+
+  it('regroupe les noms des comptes avec droits par domaine de gestion', () => {
+    const users = [
+      { id: 'a', nom: 'Anna Le Gall', role: 'admin' },
+      { id: 'b', nom: 'Malo Quéré', role: 'gestion' },
+      {
+        id: 'c',
+        nom: 'Léa Agenda',
+        role: 'membre',
+        custom: true,
+        permissions: ['agenda.libre'],
+      },
+      { id: 'd', nom: 'Nora Membre', role: 'membre', permissions: [] },
+      { id: 'e', nom: 'Yan Inactif', role: 'gestion', status: 'disabled' },
+    ]
+    assert.deepEqual(userGestionDomainIds(users[0]), ['infos', 'calendrier', 'membres', 'inventaire'])
+    assert.deepEqual(userGestionDomainIds(users[2]), ['calendrier'])
+    const groups = staffByGestionDomain(users)
+    assert.deepEqual(
+      groups.map((group) => group.title),
+      ['Information du cercle', 'Calendrier du cercle', 'Membres', 'Inventaire'],
+    )
+    assert.deepEqual(
+      groups.find((group) => group.id === 'calendrier').people.map((person) => person.nom),
+      ['Anna Le Gall', 'Léa Agenda', 'Malo Quéré'],
+    )
+    assert.deepEqual(
+      groups.find((group) => group.id === 'inventaire').people.map((person) => person.nom),
+      ['Anna Le Gall', 'Malo Quéré'],
+    )
+    assert.ok(!groups.find((group) => group.id === 'membres').people.some((person) => person.nom === 'Nora Membre'))
+    assert.ok(!groups.find((group) => group.id === 'infos').people.some((person) => person.nom === 'Yan Inactif'))
   })
 
   it('ouvre À ranger depuis l’onglet Membres s’il y a des inscriptions en attente', () => {

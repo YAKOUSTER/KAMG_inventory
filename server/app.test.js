@@ -778,4 +778,59 @@ describe('API HTTP', () => {
     assert.equal(rsvp.status, 200)
     assert.equal(rsvp.body.statut, 'present')
   })
+
+  it('liste les personnes avec droits de gestion, sans identifiants', async () => {
+    const app = createApiApp()
+    const admin = await request(app, 'POST', '/api/auth/login', {
+      body: { login: 'admin', password: 'admin' },
+    })
+    const staff = await request(app, 'GET', '/api/gestion/staff', { token: admin.body.token })
+    assert.equal(staff.status, 200)
+    assert.ok(Array.isArray(staff.body))
+    const adminRow = staff.body.find((entry) => entry.nom === 'Administrateur')
+    assert.ok(adminRow)
+    assert.equal(adminRow.login, undefined)
+    assert.equal(adminRow.email, undefined)
+    assert.ok(adminRow.permissions.includes('items.read'))
+
+    const person = await request(app, 'POST', '/api/people', {
+      token: admin.body.token,
+      body: { nom: 'Quéré', prenom: 'Malo', roles: ['membre'] },
+    })
+    const created = await request(app, 'POST', '/api/users', {
+      token: admin.body.token,
+      body: {
+        login: 'malo.gestion',
+        password: 'motdepasse',
+        nom: 'Compte Malo',
+        role: 'gestion',
+        personIds: [person.body.id],
+      },
+    })
+    assert.equal(created.status, 200)
+
+    const after = await request(app, 'GET', '/api/gestion/staff', { token: admin.body.token })
+    const malo = after.body.find((entry) => entry.id === created.body.id)
+    assert.equal(malo?.nom, 'Malo QUÉRÉ')
+
+    const signup = await request(app, 'POST', '/api/auth/register', {
+      body: {
+        prenom: 'Nora',
+        nom: 'Simple',
+        email: 'nora.staff@cercle.test',
+        password: 'motdepasse',
+        relation: 'danseur',
+      },
+    })
+    assert.equal(signup.status, 200)
+    const memberLogin = await request(app, 'POST', '/api/auth/login', {
+      body: { login: 'nora.staff@cercle.test', password: 'motdepasse' },
+    })
+    const forbidden = await request(app, 'GET', '/api/gestion/staff', {
+      token: memberLogin.body.token,
+    })
+    assert.equal(forbidden.status, 403)
+    const later = await request(app, 'GET', '/api/gestion/staff', { token: admin.body.token })
+    assert.ok(!later.body.some((entry) => entry.nom === 'Nora Simple'))
+  })
 })

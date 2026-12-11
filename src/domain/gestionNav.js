@@ -1,6 +1,16 @@
 import { can } from './auth.js'
+import { isDisabledUser, isPendingPlacement } from './memberAccount.js'
 
 export const GESTION_AREAS = [
+  {
+    id: 'accueil',
+    title: 'Accueil',
+    fullTitle: 'Accueil gestionnaire',
+    short: 'Accueil',
+    icon: 'mdi-home-outline',
+    activeIcon: 'mdi-home',
+    links: [{ to: '/', title: 'Accueil', icon: 'mdi-home-outline', permission: 'items.read', exact: true }],
+  },
   {
     id: 'costume',
     title: 'Costume',
@@ -9,7 +19,6 @@ export const GESTION_AREAS = [
     icon: 'mdi-hanger',
     activeIcon: 'mdi-hanger',
     links: [
-      { to: '/', title: 'Accueil', icon: 'mdi-home-outline', permission: 'items.read', exact: true },
       {
         to: '/inventaire',
         title: 'Inventaire',
@@ -171,6 +180,7 @@ export const GESTION_HOME_SHORTCUTS = [
     icon: 'mdi-book-open-page-variant-outline',
     to: '/contenus',
     permission: 'content.read',
+    staffPermissions: ['content.read', 'content.write'],
   },
   {
     id: 'calendrier',
@@ -178,6 +188,7 @@ export const GESTION_HOME_SHORTCUTS = [
     icon: 'mdi-calendar-month-outline',
     to: '/agenda',
     permissionAny: ['agenda.read', 'agenda.write', 'agenda.libre'],
+    staffPermissions: ['agenda.read', 'agenda.write', 'agenda.libre'],
   },
   {
     id: 'membres',
@@ -185,6 +196,7 @@ export const GESTION_HOME_SHORTCUTS = [
     icon: 'mdi-account-group-outline',
     to: '/adhesions',
     permission: 'people.read',
+    staffPermissions: ['people.read', 'people.write'],
   },
   {
     id: 'inventaire',
@@ -192,8 +204,52 @@ export const GESTION_HOME_SHORTCUTS = [
     icon: 'mdi-hanger',
     to: '/inventaire',
     permission: 'items.read',
+    staffPermissions: [
+      'items.read',
+      'items.create',
+      'items.update',
+      'items.delete',
+      'loans.read',
+      'loans.write',
+      'loans.manage',
+    ],
   },
 ]
+
+export const GESTION_STAFF_READ_PERMISSIONS = [
+  ...new Set(GESTION_HOME_SHORTCUTS.flatMap((item) => item.staffPermissions || [])),
+]
+
+function domainPermissions(item) {
+  if (Array.isArray(item.staffPermissions) && item.staffPermissions.length) return item.staffPermissions
+  if (Array.isArray(item.permissionAny) && item.permissionAny.length) return item.permissionAny
+  return item.permission ? [item.permission] : []
+}
+
+export function userGestionDomainIds(user) {
+  return GESTION_HOME_SHORTCUTS.filter((item) =>
+    domainPermissions(item).some((permission) => can(user, permission)),
+  ).map((item) => item.id)
+}
+
+export function staffByGestionDomain(users = []) {
+  const staff = users
+    .filter((user) => user && !isDisabledUser(user) && !isPendingPlacement(user))
+    .map((user) => ({
+      id: user.id,
+      nom: String(user.nom || '').trim() || 'Sans nom',
+      domains: userGestionDomainIds(user),
+    }))
+    .filter((user) => user.domains.length)
+    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+
+  return GESTION_HOME_SHORTCUTS.map((item) => ({
+    id: item.id,
+    title: item.title,
+    icon: item.icon,
+    people: staff.filter((user) => user.domains.includes(item.id)),
+  }))
+}
 
 export function gestionHomeShortcuts(user, { pendingMembers = 0 } = {}) {
   const membresHome = visibleGestionAreas(user, { pendingMembers }).find((area) => area.id === 'membres')?.home

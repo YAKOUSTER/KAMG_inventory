@@ -63,7 +63,7 @@ describe('parcours selon les accès', () => {
     assert.equal(gestionHomePath(user), '/')
     assert.deepEqual(
       visibleGestionAreas(user).map((area) => area.id),
-      ['costume', 'calendrier', 'membres', 'infos'],
+      ['accueil', 'costume', 'calendrier', 'membres', 'infos'],
     )
     for (const route of ROUTES) {
       assert.equal(canVisitAppRoute(user, route), true, route.path)
