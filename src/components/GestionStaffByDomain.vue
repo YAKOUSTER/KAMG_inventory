@@ -48,7 +48,8 @@ const groups = computed(() => staffByGestionDomain(staff.value))
 
 <style scoped>
 .home-staff {
-  margin-top: 36px;
+  margin-top: 20px;
+  margin-bottom: 8px;
   max-width: 960px;
 }
 
@@ -106,12 +107,22 @@ const groups = computed(() => staffByGestionDomain(staff.value))
 
 @media (max-width: 600px) {
   .home-staff {
-    margin-top: 28px;
+    margin-top: 16px;
+    margin-bottom: 8px;
+  }
+
+  .home-staff__heading {
+    margin-bottom: 10px;
+    font-size: 1rem;
   }
 
   .home-staff__grid {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 10px;
+  }
+
+  .home-staff__card {
+    padding: 14px;
   }
 }
 </style>

@@ -3,11 +3,13 @@
     <div class="d-flex flex-wrap align-center ga-3 page-header">
       <h1 class="text-h4 page-title">Inventaire</h1>
       <v-spacer />
-      <v-btn variant="tonal" to="/inventaire/fiches">Fiches</v-btn>
+      <v-btn class="d-none d-md-inline-flex" variant="tonal" to="/inventaire/fiches">Fiches</v-btn>
       <v-btn v-if="auth.can('items.create')" color="primary" to="/pieces/nouvelle" prepend-icon="mdi-plus">
         Nouvelle fiche
       </v-btn>
     </div>
+
+    <GestionStaffByDomain />
 
     <div class="stats">
       <router-link v-for="card in cards" :key="card.label" :to="card.to" class="stat kamg-card">
@@ -15,8 +17,6 @@
         <div class="stat__label">{{ card.label }}</div>
       </router-link>
     </div>
-
-    <GestionStaffByDomain />
 
     <div class="home-columns">
       <section v-if="auth.can('items.read')" id="a-faire">
@@ -169,6 +169,7 @@ const activeLoans = computed(() => inventory.loans.filter((loan) => loan.statut 
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 12px;
+  margin-top: 1.25rem;
   margin-bottom: 2rem;
 }
 .stat {

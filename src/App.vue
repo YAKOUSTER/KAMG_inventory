@@ -130,6 +130,30 @@
 
       <v-main>
         <v-container class="page-container" fluid>
+          <div
+            v-if="!mdAndUp && areaToolbarLinks.length > 1"
+            class="area-toolbar area-toolbar--mobile"
+          >
+            <v-btn
+              v-for="link in areaToolbarLinks"
+              :key="link.to"
+              :to="link.to"
+              variant="text"
+              size="small"
+              class="area-toolbar__link text-none"
+              active-class=""
+              exact-active-class=""
+              :class="{ 'v-btn--active': linkMatchesPath(link, route.path) }"
+            >
+              <v-badge
+                :content="pendingMembersBadge"
+                color="warning"
+                :model-value="link.to === '/a-ranger' && Boolean(pendingMembersBadge)"
+              >
+                {{ link.title }}
+              </v-badge>
+            </v-btn>
+          </div>
           <v-alert v-if="inventory.error" type="error" class="mb-4" closable @click:close="inventory.error = ''">
             {{ inventory.error }}
           </v-alert>
@@ -474,6 +498,21 @@ watch(
 .area-toolbar__link.v-btn--active {
   color: var(--kamg-deep) !important;
   background: rgba(83, 115, 106, 0.12);
+}
+
+.area-toolbar--mobile {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 0.15rem;
+  min-height: 40px;
+  margin: 0 0 0.75rem;
+  padding: 0 0 0.5rem;
+  border: 0;
+  background: var(--kamg-mist);
+  -webkit-overflow-scrolling: touch;
 }
 
 .nav-icon-btn,
