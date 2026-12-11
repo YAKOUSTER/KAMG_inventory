@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   parseIcsEvents,
   inferEventType,
+  inferEventGroups,
   buildCalendarIcs,
   buildSingleEventIcs,
   eventIcsUid,
@@ -44,6 +45,14 @@ describe('inferEventType', () => {
   it('détecte sortie et répétition', () => {
     assert.equal(inferEventType('Gwennyn spectacle'), 'sortie')
     assert.equal(inferEventType('Répétition hommes'), 'repetition')
+  })
+})
+
+describe('inferEventGroups', () => {
+  it('classe un fest-noz à part des sorties du cercle', () => {
+    assert.deepEqual(inferEventGroups('Fest-noz Plouzané'), ['fest_noz'])
+    assert.ok(inferEventGroups('[SORTIE] Festival de Lorient').includes('sortie'))
+    assert.ok(!inferEventGroups('[SORTIE] Festival de Lorient').includes('fest_noz'))
   })
 })
 
@@ -137,6 +146,27 @@ describe('buildCalendarIcs', () => {
     const adoOnly = buildCalendarIcs(events, { calName: 'KAMG', groupes: ['ado'] })
     assert.match(adoOnly, /Répétition ado/)
     assert.doesNotMatch(adoOnly, /Répétition tremplin/)
+    const festEvents = [
+      {
+        id: 'fest-1',
+        kinds: ['fest_noz'],
+        titre: '[FEST-NOZ] Plouzané',
+        debut: '2026-09-12T20:00:00.000Z',
+        publie: true,
+        groupes: [],
+      },
+      {
+        id: 'sortie-1',
+        kinds: ['sortie'],
+        titre: '[SORTIE] Festival',
+        debut: '2026-09-13T14:00:00.000Z',
+        publie: true,
+        groupes: ['sortie'],
+      },
+    ]
+    const festOnly = buildCalendarIcs(festEvents, { calName: 'KAMG', groupes: ['fest_noz'] })
+    assert.match(festOnly, /Plouzané/)
+    assert.doesNotMatch(festOnly, /Festival/)
     assert.equal(
       appCalendarIcsUrl('https://kamg.sterennfonseca.fr', ['ado', 'tremplin']),
       'https://kamg.sterennfonseca.fr/calendrier.ics?groupes=ado%2Ctremplin',

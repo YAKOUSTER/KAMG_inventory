@@ -35,6 +35,7 @@ describe('eventCatalog', () => {
     const groups = selectableEventGroups()
     assert.ok(!groups.some((group) => group.id === 'tous'))
     assert.ok(!groups.some((group) => group.id === 'monitorat'))
+    assert.ok(groups.some((group) => group.id === 'fest_noz' && group.label === 'Fest-noz'))
     assert.deepEqual(parseCalendarGroupesQuery('ado, tremplin,,ado'), ['ado', 'tremplin'])
   })
 

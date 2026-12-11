@@ -1,3 +1,4 @@
+import { eventIsFestNoz } from './eventKinds.js'
 import { sortPeople } from './person.js'
 
 export const EVENT_GROUPS = [
@@ -10,6 +11,7 @@ export const EVENT_GROUPS = [
   { id: 'loisir', label: 'Loisir', icon: 'mdi-heart-outline' },
   { id: 'gwennyn', label: 'Gwennyn', icon: 'mdi-flower-outline' },
   { id: 'sortie', label: 'Sortie', icon: 'mdi-drama-masks' },
+  { id: 'fest_noz', label: 'Fest-noz', icon: 'mdi-music-note-eighth' },
   { id: 'commission', label: 'Commission', icon: 'mdi-clipboard-text-outline' },
 ]
 
@@ -28,15 +30,22 @@ export function eventGroupLabel(id) {
   return activeEventGroups().find((group) => group.id === key)?.label || EVENT_GROUPS.find((group) => group.id === key)?.label || id
 }
 
+export function eventBelongsToGroup(event, groupId) {
+  const id = String(groupId || '').trim()
+  if (!id || id === 'tous') return true
+  if (id === 'fest_noz') return eventIsFestNoz(event) || (event.groupes || []).includes('fest_noz')
+  return (event.groupes || []).includes(id)
+}
+
 export function filterEventsByGroup(events = [], groupId = 'tous') {
   if (!groupId || groupId === 'tous') return events
-  return events.filter((event) => (event.groupes || []).includes(groupId))
+  return events.filter((event) => eventBelongsToGroup(event, groupId))
 }
 
 export function filterEventsByGroups(events = [], groupIds = []) {
   const ids = [...new Set((groupIds || []).map((id) => String(id || '').trim()).filter((id) => id && id !== 'tous'))]
   if (!ids.length) return events
-  return events.filter((event) => (event.groupes || []).some((group) => ids.includes(group)))
+  return events.filter((event) => ids.some((id) => eventBelongsToGroup(event, id)))
 }
 
 export const ROLE_TO_EVENT_GROUP = {
@@ -51,7 +60,7 @@ export const RSVP_GROUP_IDS = ['korrigan', 'enfant', 'ado', 'tremplin', 'concour
 
 export function danceGroupSelectItems(groups = activeEventGroups()) {
   return groups
-    .filter((group) => group.id !== 'tous' && group.id !== 'sortie' && group.id !== 'monitorat')
+    .filter((group) => group.id !== 'tous' && group.id !== 'sortie' && group.id !== 'fest_noz' && group.id !== 'monitorat')
     .map((group) => ({ title: group.label, value: group.id }))
 }
 

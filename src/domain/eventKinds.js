@@ -92,7 +92,7 @@ export const EVENT_KINDS = [
     label: 'Fest-noz (hors cercle)',
     family: 'sortie',
     prefix: '[FEST-NOZ]',
-    groupes: ['sortie'],
+    groupes: ['fest_noz'],
     color: 'deep-orange',
   },
   {
