@@ -24,7 +24,6 @@ import {
   PASSWORD_RESET_MESSAGE,
   accountDuesOverdue,
   peopleCoveredByAccount,
-  DUES_OVERDUE_MESSAGE,
   validatePassword,
 } from '../src/domain/memberAccount.js'
 import {
@@ -1095,14 +1094,6 @@ export async function getMemberSpace(user, options = {}) {
     return { pending: true, user: publicUser(user) }
   }
   const db = await readDb(options)
-  if (accountDuesOverdue(user, db.people || [])) {
-    return {
-      pending: false,
-      duesOverdue: true,
-      message: DUES_OVERDUE_MESSAGE,
-      user: publicUserWithMembership(db, user),
-    }
-  }
   const space = await getPublicMemberSpace(options)
   const allowed = new Set(peopleCoveredByAccount(user, db.people || []))
   const profiles = (db.people || []).map(memberSelfProfile).filter((person) => person && allowed.has(person.id))

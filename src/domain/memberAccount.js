@@ -1,5 +1,5 @@
 import { can, resolveUserAccess } from './auth.js'
-import { isActiveMember, normalizeChildIds } from './person.js'
+import { normalizeChildIds } from './person.js'
 
 export const USER_STATUSES = [
   { id: 'pending', label: 'En attente de rangement' },
@@ -90,19 +90,12 @@ export function peopleCoveredByAccount(user, people = []) {
   return [...ids]
 }
 
-export function accountDuesOverdue(user, people = [], now = new Date()) {
-  if (!user || isDisabledUser(user) || isPendingPlacement(user) || isStaffAccount(user)) return false
-  const ids = peopleCoveredByAccount(user, people)
-  if (!ids.length) return true
-  return !ids.some((id) => {
-    const person = people.find((entry) => entry.id === id)
-    return person && isActiveMember(person, now)
-  })
+export function accountDuesOverdue(_user, _people = [], _now = new Date()) {
+  return false
 }
 
 export function homePath(user) {
   if (!canUseMemberSpace(user)) return '/connexion'
-  if (user.duesOverdue) return '/espace-membre'
   if (can(user, 'items.read')) return '/'
   return '/espace-membre'
 }
@@ -110,7 +103,6 @@ export function homePath(user) {
 export function canVisitAppRoute(user, meta = {}) {
   if (meta.public) return true
   if (!canUseMemberSpace(user)) return false
-  if (user.duesOverdue) return Boolean(meta.member)
   if (meta.member) return true
   if (Array.isArray(meta.permissionAny) && meta.permissionAny.length) {
     return meta.permissionAny.some((permission) => can(user, permission))
@@ -119,17 +111,16 @@ export function canVisitAppRoute(user, meta = {}) {
   return true
 }
 
-export function canRsvpAsPerson(user, personId, people = [], now = new Date()) {
+export function canRsvpAsPerson(user, personId, people = []) {
   if (!user || isDisabledUser(user) || isPendingPlacement(user)) return false
   const id = String(personId || '').trim()
   if (!id) return false
   const covered = peopleCoveredByAccount(user, people)
   if (!covered.includes(id)) return false
   if (Array.isArray(people) && people.length) {
-    const person = people.find((entry) => entry.id === id)
-    return Boolean(person && isActiveMember(person, now))
+    return people.some((entry) => entry.id === id)
   }
-  return user.duesOverdue !== true
+  return true
 }
 
 export function normalizeAccountRecord(user = {}) {

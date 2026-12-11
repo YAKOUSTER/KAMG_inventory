@@ -250,9 +250,7 @@ const isMemberSpace = computed(() => route.meta.publicLayout === 'member')
 const isStandalonePublic = computed(() => isLogin.value || isMemberSpace.value)
 
 const pendingCount = computed(() => Number(inventory.stats?.pendingMembers) || 0)
-const areas = computed(() =>
-  auth.user?.duesOverdue ? [] : visibleGestionAreas(auth.user, { pendingMembers: pendingCount.value }),
-)
+const areas = computed(() => visibleGestionAreas(auth.user, { pendingMembers: pendingCount.value }))
 const currentArea = computed(() => gestionAreaForPath(route.path, auth.user))
 const areaToolbarLinks = computed(() => toolbarLinksForArea(currentArea.value))
 const showAreaToolbar = computed(

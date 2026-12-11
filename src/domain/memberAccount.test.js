@@ -58,31 +58,29 @@ describe('accès après connexion', () => {
     assert.equal(canVisitAppRoute({ role: 'admin' }, { permission: 'users.manage' }), true)
   })
 
-  it('bloque l’application si la cotisation n’est plus à jour', () => {
-    const overdue = { role: 'membre', status: 'active', permissions: [], personIds: ['anna'], duesOverdue: true }
-    assert.equal(homePath(overdue), '/espace-membre')
-    assert.equal(canVisitAppRoute(overdue, { member: true }), true)
-    assert.equal(canVisitAppRoute(overdue, { permission: 'items.read' }), false)
-    assert.equal(canVisitAppRoute(overdue, { permissionAny: ['agenda.libre'] }), false)
+  it('n’utilise plus la cotisation pour fermer l’application', () => {
+    const unpaid = {
+      role: 'membre',
+      status: 'active',
+      custom: true,
+      permissions: ['agenda.libre'],
+      personIds: ['anna'],
+      duesOverdue: true,
+    }
+    assert.equal(homePath(unpaid), '/espace-membre')
+    assert.equal(canVisitAppRoute(unpaid, { member: true }), true)
+    assert.equal(canVisitAppRoute(unpaid, { permission: 'items.read' }), false)
+    assert.equal(canVisitAppRoute(unpaid, { permissionAny: ['agenda.libre'] }), true)
     const anna = { id: 'anna', roles: ['danseur_loisir'], saisons: ['2024-2025'] }
-    assert.equal(accountDuesOverdue({ role: 'membre', status: 'active', personIds: ['anna'] }, [anna], new Date('2026-11-10T12:00:00')), true)
     assert.equal(
       accountDuesOverdue(
         { role: 'membre', status: 'active', personIds: ['anna'] },
-        [{ ...anna, saisons: ['2026-2027'] }],
+        [anna],
         new Date('2026-11-10T12:00:00'),
       ),
       false,
     )
-    assert.equal(accountDuesOverdue({ role: 'admin', personIds: ['anna'] }, [anna]), false)
-    assert.equal(
-      accountDuesOverdue(
-        { role: 'membre', status: 'active', personIds: ['anna'] },
-        [{ id: 'anna', roles: ['danseur_loisir'], saisons: ['2025-2026'] }],
-        new Date('2026-10-02T12:00:00'),
-      ),
-      false,
-    )
+    assert.equal(accountDuesOverdue({ role: 'membre', status: 'active', personIds: [] }, [], new Date()), false)
     assert.match(DUES_OVERDUE_MESSAGE, /cotisation/)
   })
 
@@ -91,7 +89,7 @@ describe('accès après connexion', () => {
     assert.equal(canRsvpAsPerson(parent, 'lea'), true)
     assert.equal(canRsvpAsPerson(parent, 'inconnu'), false)
     assert.equal(canRsvpAsPerson({ status: 'pending', personIds: ['lea'] }, 'lea'), false)
-    assert.equal(canRsvpAsPerson({ status: 'active', personIds: ['lea'], duesOverdue: true }, 'lea'), false)
+    assert.equal(canRsvpAsPerson({ status: 'active', personIds: ['lea'], duesOverdue: true }, 'lea'), true)
   })
 
   it('laisse un parent sans cotisation répondre pour un enfant à jour', () => {
@@ -117,10 +115,11 @@ describe('accès après connexion', () => {
     assert.deepEqual(peopleCoveredByAccount(linkedToMom, people).sort(), ['mom', 'zoe'])
     assert.equal(accountDuesOverdue(linkedToMom, people, now), false)
     assert.equal(canRsvpAsPerson(linkedToMom, 'zoe', people, now), true)
-    assert.equal(canRsvpAsPerson(linkedToMom, 'mom', people, now), false)
+    assert.equal(canRsvpAsPerson(linkedToMom, 'mom', people, now), true)
 
     const unpaidChild = { ...zoe, saisons: [] }
-    assert.equal(accountDuesOverdue(linkedToChild, [mom, unpaidChild], now), true)
+    assert.equal(accountDuesOverdue(linkedToChild, [mom, unpaidChild], now), false)
+    assert.equal(canRsvpAsPerson(linkedToChild, 'zoe', [mom, unpaidChild], now), true)
   })
 
   it('retrouve un compte par email ou identifiant historique', () => {
