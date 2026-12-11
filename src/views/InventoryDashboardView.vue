@@ -9,14 +9,7 @@
       </v-btn>
     </div>
 
-    <GestionStaffByDomain />
-
-    <div class="stats">
-      <router-link v-for="card in cards" :key="card.label" :to="card.to" class="stat kamg-card">
-        <div class="stat__value">{{ card.value }}</div>
-        <div class="stat__label">{{ card.label }}</div>
-      </router-link>
-    </div>
+    <DomainStatCards :cards="cards" />
 
     <div class="home-columns">
       <section v-if="auth.can('items.read')" id="a-faire">
@@ -86,10 +79,8 @@ import { categoriesWithMeta } from '@/domain/referentiels'
 import { displayDate } from '@/domain/dates'
 import { isOverdue } from '@/domain/loans'
 import { itemsWithOpenTasks } from '@/domain/itemTasks'
-import { isCurrentMember } from '@/domain/person'
-import { currentSeasonId } from '@/domain/seasons'
 import StatusChip from '@/components/StatusChip.vue'
-import GestionStaffByDomain from '@/components/GestionStaffByDomain.vue'
+import DomainStatCards from '@/components/DomainStatCards.vue'
 
 const inventory = useInventoryStore()
 const auth = useAuthStore()
@@ -126,21 +117,6 @@ const cards = computed(() => {
       to: { path: '/inventaire/fiches', query: { stockBas: '1' } },
     })
   }
-  if (stats.pendingMembers) {
-    list.unshift({
-      label: stats.pendingMembers === 1 ? 'Inscription à ranger' : 'Inscriptions à ranger',
-      value: stats.pendingMembers,
-      to: '/a-ranger',
-    })
-  }
-  if (auth.can('people.read')) {
-    const season = currentSeasonId()
-    list.push({
-      label: `Membres ${season}`,
-      value: inventory.people.filter((person) => isCurrentMember(person)).length,
-      to: '/adhesions',
-    })
-  }
   if (stats.openTasks) {
     list.push({
       label: 'Actions à faire',
@@ -165,40 +141,9 @@ const activeLoans = computed(() => inventory.loans.filter((loan) => loan.statut 
 </script>
 
 <style scoped>
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 12px;
-  margin-top: 1.25rem;
-  margin-bottom: 2rem;
-}
-.stat {
-  text-decoration: none;
-  color: inherit;
-  padding: 16px 18px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-.stat:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--kamg-shadow-hover);
-}
-.stat__value {
-  font-size: 1.55rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
-  color: var(--kamg-ink);
-}
-.stat__label {
-  margin-top: 6px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--kamg-muted);
-}
 .home-columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 20px;
-  margin-top: 28px;
 }
 </style>

@@ -12,10 +12,104 @@ export const GESTION_AREAS = [
     links: [{ to: '/', title: 'Accueil', icon: 'mdi-home-outline', permission: 'items.read', exact: true }],
   },
   {
+    id: 'infos',
+    title: 'Information',
+    fullTitle: 'Information du cercle',
+    short: 'Infos',
+    icon: 'mdi-book-open-page-variant-outline',
+    activeIcon: 'mdi-book-open-page-variant',
+    links: [
+      {
+        to: '/infos',
+        title: 'Tableau de bord',
+        icon: 'mdi-view-dashboard-outline',
+        permission: 'content.read',
+        exact: true,
+      },
+      {
+        to: '/contenus',
+        title: 'Contenus',
+        icon: 'mdi-book-open-page-variant-outline',
+        permission: 'content.read',
+        match: ['/contenus'],
+      },
+    ],
+  },
+  {
+    id: 'membres',
+    title: 'Membres',
+    fullTitle: 'Membres et invités',
+    short: 'Membres',
+    icon: 'mdi-account-group-outline',
+    activeIcon: 'mdi-account-group',
+    links: [
+      {
+        to: '/membres',
+        title: 'Tableau de bord',
+        icon: 'mdi-view-dashboard-outline',
+        permission: 'people.read',
+        exact: true,
+      },
+      {
+        to: '/adhesions',
+        title: 'Adhésions',
+        icon: 'mdi-account-check-outline',
+        permission: 'people.read',
+        match: ['/adhesions'],
+      },
+      {
+        to: '/personnes',
+        title: 'Personnes',
+        icon: 'mdi-account-group-outline',
+        permission: 'people.read',
+        match: ['/personnes'],
+      },
+      {
+        to: '/a-ranger',
+        title: 'À ranger',
+        icon: 'mdi-account-clock-outline',
+        permission: 'people.write',
+        match: ['/a-ranger'],
+      },
+    ],
+  },
+  {
+    id: 'calendrier',
+    title: 'Calendrier',
+    fullTitle: 'Gestion calendrier',
+    short: 'Agenda',
+    icon: 'mdi-calendar-month-outline',
+    activeIcon: 'mdi-calendar-month',
+    links: [
+      {
+        to: '/calendrier',
+        title: 'Tableau de bord',
+        icon: 'mdi-view-dashboard-outline',
+        permissionAny: ['agenda.read', 'agenda.write', 'agenda.libre'],
+        exact: true,
+      },
+      {
+        to: '/agenda',
+        title: 'Événements',
+        icon: 'mdi-calendar-month-outline',
+        permissionAny: ['agenda.read', 'agenda.write', 'agenda.libre'],
+        match: ['/agenda'],
+        exclude: ['/agenda/presences'],
+      },
+      {
+        to: '/agenda/presences',
+        title: 'Présences',
+        icon: 'mdi-table',
+        permissionAny: ['agenda.read', 'agenda.write', 'agenda.libre'],
+        match: ['/agenda/presences'],
+      },
+    ],
+  },
+  {
     id: 'costume',
-    title: 'Costume',
-    fullTitle: 'Gestion costume',
-    short: 'Costume',
+    title: 'Inventaire',
+    fullTitle: 'Gestion inventaire',
+    short: 'Inventaire',
     icon: 'mdi-hanger',
     activeIcon: 'mdi-hanger',
     links: [
@@ -51,75 +145,33 @@ export const GESTION_AREAS = [
     ],
   },
   {
-    id: 'calendrier',
-    title: 'Calendrier',
-    fullTitle: 'Gestion calendrier',
-    short: 'Agenda',
-    icon: 'mdi-calendar-month-outline',
-    activeIcon: 'mdi-calendar-month',
+    id: 'parametres',
+    title: 'Paramètres',
+    fullTitle: 'Paramètres',
+    short: 'Réglages',
+    icon: 'mdi-cog-outline',
+    activeIcon: 'mdi-cog',
     links: [
       {
-        to: '/agenda',
-        title: 'Gestion des événements',
-        icon: 'mdi-calendar-month-outline',
-        permissionAny: ['agenda.read', 'agenda.write', 'agenda.libre'],
-        match: ['/agenda'],
-        exclude: ['/agenda/presences'],
+        to: '/parametres',
+        title: 'Paramètres',
+        icon: 'mdi-cog-outline',
+        permission: 'settings.manage',
+        match: ['/parametres'],
       },
       {
-        to: '/agenda/presences',
-        title: 'Liste des présences',
-        icon: 'mdi-table',
-        permissionAny: ['agenda.read', 'agenda.write', 'agenda.libre'],
-        match: ['/agenda/presences'],
-      },
-    ],
-  },
-  {
-    id: 'membres',
-    title: 'Membres',
-    fullTitle: 'Membres et invités',
-    short: 'Membres',
-    icon: 'mdi-account-group-outline',
-    activeIcon: 'mdi-account-group',
-    links: [
-      {
-        to: '/adhesions',
-        title: 'Adhésions',
-        icon: 'mdi-account-check-outline',
-        permission: 'people.read',
-        match: ['/adhesions'],
+        to: '/utilisateurs',
+        title: 'Comptes et accès',
+        icon: 'mdi-account-key-outline',
+        permission: 'users.manage',
+        match: ['/utilisateurs'],
       },
       {
-        to: '/personnes',
-        title: 'Personnes',
-        icon: 'mdi-account-group-outline',
-        permission: 'people.read',
-        match: ['/personnes'],
-      },
-      {
-        to: '/a-ranger',
-        title: 'À ranger',
-        icon: 'mdi-account-clock-outline',
-        permission: 'people.write',
-        match: ['/a-ranger'],
-      },
-    ],
-  },
-  {
-    id: 'infos',
-    title: 'Infos',
-    fullTitle: 'Newsletters / Infos',
-    short: 'Infos',
-    icon: 'mdi-book-open-page-variant-outline',
-    activeIcon: 'mdi-book-open-page-variant',
-    links: [
-      {
-        to: '/contenus',
-        title: 'Contenus',
-        icon: 'mdi-book-open-page-variant-outline',
-        permission: 'content.read',
-        match: ['/contenus'],
+        to: '/journal',
+        title: 'Journal',
+        icon: 'mdi-history',
+        permission: 'audit.read',
+        match: ['/journal'],
       },
     ],
   },
@@ -162,11 +214,7 @@ export function visibleGestionAreas(user, { pendingMembers = 0 } = {}) {
   return GESTION_AREAS.map((area) => {
     const links = visibleAreaLinks(area, user)
     if (!links.length) return null
-    const pendingHome =
-      area.id === 'membres' && Number(pendingMembers) > 0
-        ? links.find((link) => link.to === '/a-ranger')
-        : null
-    return { ...area, links, home: pendingHome?.to || links[0].to }
+    return { ...area, links, home: links[0].to, pendingMembers: Number(pendingMembers) || 0 }
   }).filter(Boolean)
 }
 
@@ -185,25 +233,25 @@ export const GESTION_HOME_SHORTCUTS = [
     id: 'infos',
     title: 'Information du cercle',
     icon: 'mdi-book-open-page-variant-outline',
-    to: '/contenus',
+    to: '/infos',
     permission: 'content.read',
     staffPermissions: ['content.read', 'content.write'],
-  },
-  {
-    id: 'calendrier',
-    title: 'Calendrier du cercle',
-    icon: 'mdi-calendar-month-outline',
-    to: '/agenda',
-    permissionAny: ['agenda.read', 'agenda.write', 'agenda.libre'],
-    staffPermissions: ['agenda.read', 'agenda.write', 'agenda.libre'],
   },
   {
     id: 'membres',
     title: 'Membres',
     icon: 'mdi-account-group-outline',
-    to: '/adhesions',
+    to: '/membres',
     permission: 'people.read',
     staffPermissions: ['people.read', 'people.write'],
+  },
+  {
+    id: 'calendrier',
+    title: 'Calendrier du cercle',
+    icon: 'mdi-calendar-month-outline',
+    to: '/calendrier',
+    permissionAny: ['agenda.read', 'agenda.write', 'agenda.libre'],
+    staffPermissions: ['agenda.read', 'agenda.write', 'agenda.libre'],
   },
   {
     id: 'inventaire',
@@ -221,6 +269,13 @@ export const GESTION_HOME_SHORTCUTS = [
       'loans.manage',
     ],
   },
+  {
+    id: 'parametres',
+    title: 'Paramètres',
+    icon: 'mdi-cog-outline',
+    to: '/parametres',
+    permissionAny: ['settings.manage', 'users.manage', 'audit.read'],
+  },
 ]
 
 export const GESTION_STAFF_READ_PERMISSIONS = [
@@ -234,9 +289,9 @@ function domainPermissions(item) {
 }
 
 export function userGestionDomainIds(user) {
-  return GESTION_HOME_SHORTCUTS.filter((item) =>
-    domainPermissions(item).some((permission) => can(user, permission)),
-  ).map((item) => item.id)
+  return GESTION_HOME_SHORTCUTS.filter((item) => item.staffPermissions)
+    .filter((item) => domainPermissions(item).some((permission) => can(user, permission)))
+    .map((item) => item.id)
 }
 
 export function staffByGestionDomain(users = []) {
@@ -250,7 +305,7 @@ export function staffByGestionDomain(users = []) {
     .filter((user) => user.domains.length)
     .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
 
-  return GESTION_HOME_SHORTCUTS.map((item) => ({
+  return GESTION_HOME_SHORTCUTS.filter((item) => item.staffPermissions).map((item) => ({
     id: item.id,
     title: item.title,
     icon: item.icon,
@@ -258,14 +313,23 @@ export function staffByGestionDomain(users = []) {
   }))
 }
 
+const SHORTCUT_AREA_IDS = {
+  infos: 'infos',
+  membres: 'membres',
+  calendrier: 'calendrier',
+  inventaire: 'costume',
+  parametres: 'parametres',
+}
+
 export function gestionHomeShortcuts(user, { pendingMembers = 0 } = {}) {
-  const membresHome = visibleGestionAreas(user, { pendingMembers }).find((area) => area.id === 'membres')?.home
   return GESTION_HOME_SHORTCUTS.filter((item) => linkAllowed(item, user)).map((item) => {
-    if (item.id !== 'membres') return { ...item, badge: '' }
+    const area = GESTION_AREAS.find((entry) => entry.id === (SHORTCUT_AREA_IDS[item.id] || item.id))
+    const home = area ? visibleAreaLinks(area, user)[0]?.to : item.to
+    if (item.id !== 'membres') return { ...item, to: home || item.to, badge: '' }
     const count = Number(pendingMembers) || 0
     return {
       ...item,
-      to: membresHome || item.to,
+      to: home || item.to,
       badge: count > 0 ? String(count) : '',
     }
   })

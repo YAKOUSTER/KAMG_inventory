@@ -6,6 +6,9 @@ import { canUseMemberSpace, canVisitAppRoute, homePath } from './memberAccount.j
 
 const ROUTES = [
   { path: '/', permission: 'items.read' },
+  { path: '/infos', permission: 'content.read' },
+  { path: '/membres', permission: 'people.read' },
+  { path: '/calendrier', permissionAny: ['agenda.read', 'agenda.write', 'agenda.libre'] },
   { path: '/inventaire', permission: 'items.read' },
   { path: '/inventaire/fiches', permission: 'items.read' },
   { path: '/pieces/nouvelle', permission: 'items.create' },
@@ -47,7 +50,13 @@ describe('parcours selon les accès', () => {
     })
     user.duesOverdue = true
     assert.equal(homePath(user), '/espace-membre')
-    assert.deepEqual(visitable(user), ['/agenda', '/agenda/presences', '/agenda/nouveau', '/espace-membre'])
+    assert.deepEqual(visitable(user), [
+      '/calendrier',
+      '/agenda',
+      '/agenda/presences',
+      '/agenda/nouveau',
+      '/espace-membre',
+    ])
   })
 
   it('ouvre toute la Gestion à un Administrateur, y compris après un enregistrement incomplet', () => {
@@ -64,7 +73,7 @@ describe('parcours selon les accès', () => {
     assert.equal(gestionHomePath(user), '/')
     assert.deepEqual(
       visibleGestionAreas(user).map((area) => area.id),
-      ['accueil', 'costume', 'calendrier', 'membres', 'infos'],
+      ['accueil', 'infos', 'membres', 'calendrier', 'costume', 'parametres'],
     )
     for (const route of ROUTES) {
       assert.equal(canVisitAppRoute(user, route), true, route.path)
@@ -106,8 +115,14 @@ describe('parcours selon les accès', () => {
     })
     assert.equal(canAccessGestion(user), true)
     assert.equal(homePath(user), '/espace-membre')
-    assert.equal(gestionHomePath(user), '/agenda')
-    assert.deepEqual(visitable(user), ['/agenda', '/agenda/presences', '/agenda/nouveau', '/espace-membre'])
+    assert.equal(gestionHomePath(user), '/calendrier')
+    assert.deepEqual(visitable(user), [
+      '/calendrier',
+      '/agenda',
+      '/agenda/presences',
+      '/agenda/nouveau',
+      '/espace-membre',
+    ])
   })
 
   it('refuse un compte désactivé et garde l’espace membres pour une inscription en attente', () => {

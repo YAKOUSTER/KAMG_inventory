@@ -202,27 +202,6 @@
             </v-list-item>
           </template>
           <v-list-subheader>Compte</v-list-subheader>
-          <v-list-item
-            v-if="auth.can('users.manage')"
-            title="Comptes et accès"
-            prepend-icon="mdi-account-key-outline"
-            to="/utilisateurs"
-            @click="moreOpen = false"
-          />
-          <v-list-item
-            v-if="auth.can('audit.read')"
-            title="Journal d’activité"
-            prepend-icon="mdi-history"
-            to="/journal"
-            @click="moreOpen = false"
-          />
-          <v-list-item
-            v-if="auth.can('settings.manage')"
-            title="Paramètres"
-            prepend-icon="mdi-cog-outline"
-            to="/parametres"
-            @click="moreOpen = false"
-          />
           <v-list-item title="Déconnexion" prepend-icon="mdi-logout" @click="onMoreLogout" />
           <PushNotificationsToggle @click="moreOpen = false" />
           </v-list>
@@ -286,20 +265,24 @@ const pendingMembersBadge = computed(() =>
 const roleLabel = computed(() => ROLES.find((role) => role.id === auth.user?.role)?.label || auth.user?.role)
 
 const mobileTabs = computed(() => [
-  ...areas.value.map((area) => ({
-    id: area.id,
-    label: area.short,
-    icon: area.icon,
-    activeIcon: area.activeIcon || area.icon,
-    to: area.home,
-    badge: area.id === 'membres' ? pendingMembersBadge.value : '',
-  })),
+  ...areas.value
+    .filter((area) => area.id !== 'parametres')
+    .map((area) => ({
+      id: area.id,
+      label: area.short,
+      icon: area.icon,
+      activeIcon: area.activeIcon || area.icon,
+      to: area.home,
+      badge: area.id === 'membres' ? pendingMembersBadge.value : '',
+    })),
   { id: 'more', label: 'Plus', icon: 'mdi-dots-horizontal', activeIcon: 'mdi-dots-horizontal' },
 ])
 
-const mobileActiveId = computed(() =>
-  moreOpen.value ? 'more' : currentArea.value?.id || 'more',
-)
+const mobileActiveId = computed(() => {
+  if (moreOpen.value) return 'more'
+  if (!currentArea.value || currentArea.value.id === 'parametres') return 'more'
+  return currentArea.value.id
+})
 
 function onMobileTab(id) {
   if (id === 'more') {
