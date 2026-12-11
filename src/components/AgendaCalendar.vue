@@ -116,19 +116,37 @@
     <div v-else-if="view === 'mois'" class="agenda-cal__month">
       <div v-for="name in weekdayLabels" :key="name" class="agenda-cal__dow">{{ name }}</div>
       <div
-        v-for="cell in month"
+        v-for="cell in monthCellsView"
         :key="cell.iso"
         class="agenda-cal__cell"
-        :class="{ ...dayClass(cell.iso, cell.inMonth), 'has-events': eventsFor(cell.iso).length > 0 }"
+        :class="{ ...dayClass(cell.iso, cell.inMonth), 'has-events': cell.markers.total > 0 }"
       >
-        <button type="button" class="agenda-cal__cell-num" @click="openDay(cell.iso)">
-          {{ dayNumber(cell.iso) }}
-          <span v-if="eventsFor(cell.iso).length > 1" class="agenda-cal__day-count">
-            {{ eventsFor(cell.iso).length }}
+        <button
+          type="button"
+          class="agenda-cal__cell-hit"
+          :aria-label="cellHitLabel(cell)"
+          @click="openDay(cell.iso)"
+        >
+          <span class="agenda-cal__cell-num">
+            {{ dayNumber(cell.iso) }}
+            <span v-if="cell.markers.total > 1" class="agenda-cal__day-count">
+              {{ cell.markers.total }}
+            </span>
+          </span>
+          <span v-if="cell.markers.total" class="agenda-cal__dots" aria-hidden="true">
+            <span
+              v-for="marker in cell.markers.markers"
+              :key="marker.event.id"
+              class="agenda-cal__dot"
+              :class="dotClass(marker.event)"
+            >{{ marker.n }}</span>
+            <span v-if="cell.markers.extra" class="agenda-cal__dot agenda-cal__dot--more">
+              +{{ cell.markers.extra }}
+            </span>
           </span>
         </button>
         <button
-          v-for="event in eventsFor(cell.iso).slice(0, 3)"
+          v-for="event in cell.events.slice(0, 3)"
           :key="event.id"
           type="button"
           class="agenda-cal__chip agenda-cal__chip--compact"
@@ -138,12 +156,12 @@
           {{ eventTimeLabel(event, cell.iso) }} {{ event.titre }}
         </button>
         <button
-          v-if="eventsFor(cell.iso).length > 3"
+          v-if="cell.markers.extra"
           type="button"
           class="agenda-cal__more"
           @click="openDay(cell.iso)"
         >
-          +{{ eventsFor(cell.iso).length - 3 }} autres
+          +{{ cell.markers.extra }} autres
         </button>
       </div>
     </div>
@@ -189,13 +207,14 @@
             {{ dayEvents.length }} événements ce jour-là.
           </p>
           <button
-            v-for="event in dayEvents"
+            v-for="(event, index) in dayEvents"
             :key="event.id"
             type="button"
             class="agenda-cal__day-item"
             :class="{ 'is-past': isPastEvent(event) }"
             @click="selectFromDay(event)"
           >
+            <span class="agenda-cal__num" :class="dotClass(event)" aria-hidden="true">{{ index + 1 }}</span>
             <span class="agenda-cal__chip-time">{{ eventTimeLabel(event, selectedDay) }}</span>
             <EventKindChips :event="event" />
             <v-chip v-if="isMultiDayEvent(event)" size="x-small" variant="tonal">
@@ -235,6 +254,7 @@ import EventKindChips from '@/components/EventKindChips.vue'
 import {
   AGENDA_VIEWS,
   WEEKDAY_LABELS,
+  dayEventMarkers,
   eventDayCount,
   eventsOnDay,
   eventSpanRole,
@@ -286,6 +306,12 @@ const month = computed(() => {
   const parsed = parsedCursor.value
   return parsed ? monthCells(parsed.year, parsed.month) : []
 })
+const monthCellsView = computed(() =>
+  month.value.map((cell) => {
+    const events = eventsFor(cell.iso)
+    return { ...cell, events, markers: dayEventMarkers(events) }
+  }),
+)
 const year = computed(() => {
   const parsed = parsedCursor.value
   return parsed ? yearMonths(parsed.year) : []
@@ -338,6 +364,21 @@ function chipClass(event, isoDay) {
     'agenda-cal__chip--span': Boolean(span),
     [`agenda-cal__chip--span-${span}`]: Boolean(span),
   }
+}
+
+function dotClass(event) {
+  return {
+    [`agenda-cal__dot--${event.type || 'autre'}`]: true,
+    'is-past': isPastEvent(event),
+  }
+}
+
+function cellHitLabel(cell) {
+  const day = dayNumber(cell.iso)
+  const total = cell.markers?.total || 0
+  if (!total) return String(day)
+  if (total === 1) return `${day}, 1 événement`
+  return `${day}, ${total} événements`
 }
 
 function dayNumber(isoDay) {
@@ -415,6 +456,12 @@ function openMonth(entry) {
   border-radius: var(--kamg-radius);
   box-shadow: var(--kamg-shadow);
   padding: 16px;
+}
+
+@media (max-width: 900px) {
+  .agenda-cal {
+    padding: 10px 8px 12px;
+  }
 }
 
 .agenda-cal__toolbar {
@@ -777,19 +824,110 @@ function openMonth(entry) {
   padding: 6px;
 }
 
+.agenda-cal__cell-hit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+}
+
 .agenda-cal__cell-num {
   display: flex;
   align-items: center;
   gap: 4px;
   width: 100%;
-  border: 0;
-  background: transparent;
   font-size: 0.78rem;
   font-weight: 700;
-  margin-bottom: 4px;
-  text-align: left;
-  cursor: pointer;
+}
+
+.agenda-cal__dots {
+  display: none;
+  flex-wrap: wrap;
+  gap: 3px;
+  width: 100%;
+}
+
+.agenda-cal__dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
   padding: 0;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+  background: rgba(106, 140, 105, 0.32);
+  color: var(--kamg-ink);
+  flex: 0 0 auto;
+}
+
+.agenda-cal__dot--sortie {
+  background: rgba(184, 92, 56, 0.34);
+}
+
+.agenda-cal__dot--repetition {
+  background: rgba(106, 140, 105, 0.36);
+}
+
+.agenda-cal__dot--concours {
+  background: rgba(201, 162, 39, 0.4);
+}
+
+.agenda-cal__dot--atelier {
+  background: rgba(141, 110, 99, 0.36);
+}
+
+.agenda-cal__dot--stage,
+.agenda-cal__dot--cours {
+  background: rgba(83, 115, 106, 0.34);
+}
+
+.agenda-cal__dot--more {
+  background: rgba(44, 51, 44, 0.12);
+  font-weight: 700;
+}
+
+.agenda-cal__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 999px;
+  background: rgba(106, 140, 105, 0.22);
+  font-size: 0.75rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.agenda-cal__num.agenda-cal__dot--sortie {
+  background: rgba(184, 92, 56, 0.34);
+}
+
+.agenda-cal__num.agenda-cal__dot--repetition {
+  background: rgba(106, 140, 105, 0.36);
+}
+
+.agenda-cal__num.agenda-cal__dot--concours {
+  background: rgba(201, 162, 39, 0.4);
+}
+
+.agenda-cal__num.agenda-cal__dot--atelier {
+  background: rgba(141, 110, 99, 0.36);
+}
+
+.agenda-cal__num.agenda-cal__dot--stage,
+.agenda-cal__num.agenda-cal__dot--cours {
+  background: rgba(83, 115, 106, 0.34);
 }
 
 .agenda-cal__cell.is-out {
@@ -915,21 +1053,32 @@ function openMonth(entry) {
   }
 
   .agenda-cal__month {
-    gap: 2px;
+    gap: 3px;
   }
 
   .agenda-cal__cell {
-    min-height: 48px;
-    padding: 4px;
+    min-height: 52px;
+    padding: 2px;
   }
 
+  .agenda-cal__cell-hit {
+    min-height: 44px;
+    align-items: stretch;
+  }
+
+  .agenda-cal__dots {
+    display: flex;
+  }
+
+  .agenda-cal__month .agenda-cal__cell-num .agenda-cal__day-count,
   .agenda-cal__month .agenda-cal__chip,
   .agenda-cal__month .agenda-cal__more {
     display: none;
   }
 
   .agenda-cal__cell.has-events {
-    background: rgba(106, 140, 105, 0.12);
+    background: rgba(106, 140, 105, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(106, 140, 105, 0.28);
   }
 
   .agenda-cal__cell.is-holiday {
@@ -943,7 +1092,9 @@ function openMonth(entry) {
   }
 
   .agenda-cal__cell.is-holiday.has-events {
-    box-shadow: inset 0 -3px 0 rgba(106, 140, 105, 0.55);
+    box-shadow:
+      inset 0 0 0 1px rgba(106, 140, 105, 0.28),
+      inset 0 -3px 0 rgba(106, 140, 105, 0.55);
   }
 
   .agenda-cal__holidays-toggle span {

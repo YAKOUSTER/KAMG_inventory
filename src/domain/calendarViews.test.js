@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   displayEventWhen,
   eventDateBadge,
+  dayEventMarkers,
   eventDayCount,
   eventEndDay,
   eventsInMonth,
@@ -97,6 +98,20 @@ describe('événements', () => {
     assert.equal(groups.length, 2)
     assert.match(groups[0].label, /Avril 2026/)
     assert.equal(groups[1].events[0].id, 'c')
+  })
+
+  it('numérote les puces d’un jour et garde le surplus', () => {
+    const day = toLocalDay('2026-04-14T18:00:00.000Z')
+    const list = eventsOnDay(groupEventsByDay(events), day)
+    const packed = dayEventMarkers(list, 1)
+    assert.equal(packed.total, 2)
+    assert.equal(packed.markers[0].n, 1)
+    assert.equal(packed.markers[0].event.id, 'b')
+    assert.equal(packed.extra, 1)
+    assert.deepEqual(
+      dayEventMarkers(list).markers.map((marker) => marker.n),
+      [1, 2],
+    )
   })
 })
 
