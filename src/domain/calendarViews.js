@@ -173,6 +173,19 @@ export function eventsOnDay(byDay, isoDay) {
   return byDay.get(isoDay) || []
 }
 
+export const DAY_EVENT_MARKER_LIMIT = 3
+
+export function dayEventMarkers(events = [], limit = DAY_EVENT_MARKER_LIMIT) {
+  const list = Array.isArray(events) ? events : []
+  const cap = Math.max(0, Number(limit) || 0)
+  const visible = list.slice(0, cap)
+  return {
+    markers: visible.map((event, index) => ({ event, n: index + 1 })),
+    extra: Math.max(0, list.length - visible.length),
+    total: list.length,
+  }
+}
+
 export function listGroupsByDay(events = [], { newestFirst = true } = {}) {
   const byDay = groupEventsByDay(events)
   const days = [...byDay.keys()].sort((a, b) => (newestFirst ? b.localeCompare(a) : a.localeCompare(b)))
