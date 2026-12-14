@@ -89,18 +89,15 @@ export function clockFromIso(value) {
   return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`
 }
 
-function isExclusiveMidnight(value, startDay) {
+/** End times before this local hour on a later day stay on the previous day in the calendar. */
+export const OVERNIGHT_DISPLAY_END_HOUR = 6
+
+function isOvernightDisplayEnd(value, startDay) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return false
   const day = toLocalDay(value)
-  return Boolean(
-    startDay &&
-      day &&
-      day > startDay &&
-      date.getHours() === 0 &&
-      date.getMinutes() === 0 &&
-      date.getSeconds() === 0,
-  )
+  if (!startDay || !day || day <= startDay) return false
+  return date.getHours() < OVERNIGHT_DISPLAY_END_HOUR
 }
 
 export function eventStartDay(event) {
@@ -113,7 +110,7 @@ export function eventEndDay(event) {
   let end = toLocalDay(rawEnd)
   if (!start) return end
   if (!end || end < start) return start
-  if (isExclusiveMidnight(rawEnd, start)) {
+  if (isOvernightDisplayEnd(rawEnd, start)) {
     const previous = addDays(end, -1)
     return previous < start ? start : previous
   }
