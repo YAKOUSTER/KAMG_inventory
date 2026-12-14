@@ -1,4 +1,4 @@
-import { can } from './auth.js'
+import { can, ROLES } from './auth.js'
 import { isDisabledUser, isPendingPlacement } from './memberAccount.js'
 
 export const GESTION_AREAS = [
@@ -300,6 +300,7 @@ export function staffByGestionDomain(users = []) {
     .map((user) => ({
       id: user.id,
       nom: String(user.nom || '').trim() || 'Sans nom',
+      role: user.role || '',
       domains: userGestionDomainIds(user),
     }))
     .filter((user) => user.domains.length)
@@ -311,6 +312,53 @@ export function staffByGestionDomain(users = []) {
     icon: item.icon,
     people: staff.filter((user) => user.domains.includes(item.id)),
   }))
+}
+
+export function staffRoleGroups(people = []) {
+  const byRole = new Map()
+  for (const person of people) {
+    const role = String(person?.role || '')
+    if (!byRole.has(role)) byRole.set(role, [])
+    byRole.get(role).push(person)
+  }
+  const known = ROLES.filter((role) => byRole.has(role.id)).map((role) => ({
+    id: role.id,
+    label: role.label,
+    people: byRole.get(role.id),
+  }))
+  const extra = [...byRole.keys()]
+    .filter((id) => id && !ROLES.some((role) => role.id === id))
+    .sort((a, b) => a.localeCompare(b, 'fr'))
+    .map((id) => ({
+      id,
+      label: id,
+      people: byRole.get(id),
+    }))
+  const unlabeled = byRole.get('')
+    ? [{ id: 'sans-profil', label: 'Sans profil', people: byRole.get('') }]
+    : []
+  return [...known, ...extra, ...unlabeled]
+}
+
+function roleStem(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/atrice$|ateur$|euse$|eur$|ure$|e$/, '')
+}
+
+function looksLikeRoleTitle(nom, label) {
+  const name = String(nom || '').trim().toLowerCase()
+  const title = String(label || '').trim().toLowerCase()
+  if (!name || !title) return false
+  if (name === title) return true
+  const nameStem = roleStem(name)
+  const titleStem = roleStem(title)
+  return Boolean(nameStem && nameStem === titleStem && nameStem.length >= 4)
+}
+
+export function visibleRoleNames(roleGroup) {
+  return (roleGroup?.people || []).filter((person) => !looksLikeRoleTitle(person.nom, roleGroup.label))
 }
 
 const SHORTCUT_AREA_IDS = {
