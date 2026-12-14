@@ -2202,6 +2202,7 @@ export async function listGestionStaff(options = {}) {
         id: pub.id,
         nom: staffDisplayName(user, people) || 'Sans nom',
         role: pub.role,
+        custom: pub.custom,
         status: pub.status,
         permissions: pub.permissions,
       }

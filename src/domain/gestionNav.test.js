@@ -6,9 +6,9 @@ import {
   gestionHomePath,
   gestionHomeShortcuts,
   linkMatchesPath,
+  gestionStaffEntries,
   staffByGestionDomain,
   staffRoleGroups,
-  visibleRoleNames,
   toolbarLinksForArea,
   userGestionDomainIds,
   visibleGestionAreas,
@@ -164,12 +164,18 @@ describe('navigation gestion', () => {
       { id: 'd', nom: 'Nora Membre', role: 'membre', permissions: [] },
       { id: 'e', nom: 'Yan Inactif', role: 'gestion', status: 'disabled' },
     ]
-    assert.deepEqual(userGestionDomainIds(users[0]), ['infos', 'membres', 'calendrier', 'inventaire'])
+    assert.deepEqual(userGestionDomainIds(users[0]), [
+      'infos',
+      'membres',
+      'calendrier',
+      'inventaire',
+      'parametres',
+    ])
     assert.deepEqual(userGestionDomainIds(users[2]), ['calendrier'])
     const groups = staffByGestionDomain(users)
     assert.deepEqual(
       groups.map((group) => group.title),
-      ['Information du cercle', 'Membres', 'Calendrier du cercle', 'Inventaire'],
+      ['Information du cercle', 'Membres', 'Calendrier du cercle', 'Inventaire', 'Paramètres'],
     )
     assert.deepEqual(
       groups.find((group) => group.id === 'calendrier').people.map((person) => person.nom),
@@ -187,19 +193,16 @@ describe('navigation gestion', () => {
       ['Administrateur', 'Gestion', 'Membre'],
     )
     assert.equal(calendrierRoles[0].people[0].nom, 'Anna Le Gall')
+    const withoutCustomFlag = {
+      id: 'f',
+      nom: 'Malo GUIARD',
+      role: 'membre',
+      permissions: ['agenda.write', 'agenda.read'],
+    }
+    assert.deepEqual(userGestionDomainIds(withoutCustomFlag), ['calendrier'])
     assert.deepEqual(
-      visibleRoleNames({
-        label: 'Administrateur',
-        people: [{ id: 'seed', nom: 'Administrateur' }, { id: 'a', nom: 'Anna Le Gall' }],
-      }).map((person) => person.nom),
-      ['Anna Le Gall'],
-    )
-    assert.deepEqual(
-      visibleRoleNames({
-        label: 'Lecteur',
-        people: [{ id: 'l', nom: 'Lecture' }],
-      }),
-      [],
+      gestionStaffEntries([...users, withoutCustomFlag]).map((person) => person.nom),
+      ['Anna Le Gall', 'Léa Agenda', 'Malo GUIARD', 'Malo Quéré'],
     )
   })
 
