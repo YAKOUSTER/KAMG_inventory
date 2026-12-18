@@ -1,31 +1,44 @@
 <template>
   <section class="home-staff">
-    <h2 class="home-staff__heading">Droits par domaine</h2>
+    <h2 class="home-staff__heading">Personnes avec des accès spéciaux</h2>
     <p v-if="loading" class="home-staff__empty">Chargement des personnes…</p>
     <p v-else-if="error" class="home-staff__empty">{{ error }}</p>
-    <div v-else class="home-staff__grid">
-      <article v-for="group in groups" :key="group.id" class="home-staff__card kamg-card">
-        <div class="home-staff__card-head">
-          <v-icon size="20" aria-hidden="true">{{ group.icon }}</v-icon>
-          <h3 class="home-staff__title">{{ group.title }}</h3>
+    <template v-else>
+      <div v-if="allRoleGroups.length" class="home-staff__all kamg-card">
+        <div v-for="roleGroup in allRoleGroups" :key="roleGroup.id" class="home-staff__role-block">
+          <div class="home-staff__role">{{ roleGroup.label }}</div>
+          <ul class="home-staff__names">
+            <li v-for="person in roleGroup.people" :key="person.id">{{ person.nom }}</li>
+          </ul>
         </div>
-        <ul v-if="group.people.length" class="home-staff__list">
-          <li v-for="roleGroup in staffRoleGroups(group.people)" :key="roleGroup.id" class="home-staff__role-block">
-            <div class="home-staff__role">{{ roleGroup.label }}</div>
-            <ul v-if="visibleRoleNames(roleGroup).length" class="home-staff__names">
-              <li v-for="person in visibleRoleNames(roleGroup)" :key="person.id">{{ person.nom }}</li>
-            </ul>
-          </li>
-        </ul>
-        <p v-else class="home-staff__empty">Personne pour le moment</p>
-      </article>
-    </div>
+      </div>
+      <p v-else class="home-staff__empty">Personne pour le moment</p>
+
+      <h3 class="home-staff__subheading">Droits par domaine</h3>
+      <div class="home-staff__grid">
+        <article v-for="group in groups" :key="group.id" class="home-staff__card kamg-card">
+          <div class="home-staff__card-head">
+            <v-icon size="20" aria-hidden="true">{{ group.icon }}</v-icon>
+            <h3 class="home-staff__title">{{ group.title }}</h3>
+          </div>
+          <ul v-if="group.people.length" class="home-staff__list">
+            <li v-for="roleGroup in staffRoleGroups(group.people)" :key="roleGroup.id" class="home-staff__role-block">
+              <div class="home-staff__role">{{ roleGroup.label }}</div>
+              <ul class="home-staff__names">
+                <li v-for="person in roleGroup.people" :key="person.id">{{ person.nom }}</li>
+              </ul>
+            </li>
+          </ul>
+          <p v-else class="home-staff__empty">Personne pour le moment</p>
+        </article>
+      </div>
+    </template>
   </section>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { staffByGestionDomain, staffRoleGroups, visibleRoleNames } from '@/domain/gestionNav'
+import { gestionStaffEntries, staffByGestionDomain, staffRoleGroups } from '@/domain/gestionNav'
 import { api } from '@/services/api'
 
 const staff = ref([])
@@ -49,6 +62,7 @@ onMounted(() => {
 })
 
 const groups = computed(() => staffByGestionDomain(staff.value))
+const allRoleGroups = computed(() => staffRoleGroups(gestionStaffEntries(staff.value)))
 </script>
 
 <style scoped>
@@ -64,6 +78,21 @@ const groups = computed(() => staffByGestionDomain(staff.value))
   font-weight: 750;
   letter-spacing: -0.02em;
   color: var(--kamg-ink);
+}
+
+.home-staff__subheading {
+  margin: 22px 0 14px;
+  font-size: 1.05rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--kamg-ink);
+}
+
+.home-staff__all {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+  padding: 18px;
 }
 
 .home-staff__grid {
@@ -137,16 +166,19 @@ const groups = computed(() => staffByGestionDomain(staff.value))
     margin-bottom: 8px;
   }
 
-  .home-staff__heading {
+  .home-staff__heading,
+  .home-staff__subheading {
     margin-bottom: 10px;
     font-size: 1rem;
   }
 
+  .home-staff__all,
   .home-staff__grid {
     grid-template-columns: 1fr;
     gap: 10px;
   }
 
+  .home-staff__all,
   .home-staff__card {
     padding: 14px;
   }

@@ -275,6 +275,7 @@ export const GESTION_HOME_SHORTCUTS = [
     icon: 'mdi-cog-outline',
     to: '/parametres',
     permissionAny: ['settings.manage', 'users.manage', 'audit.read'],
+    staffPermissions: ['settings.manage', 'users.manage', 'audit.read'],
   },
 ]
 
@@ -288,24 +289,41 @@ function domainPermissions(item) {
   return item.permission ? [item.permission] : []
 }
 
+function staffAccessUser(user) {
+  if (!user) return user
+  if (user.custom) return user
+  if (user.role === 'membre' && Array.isArray(user.permissions) && user.permissions.length) {
+    return { ...user, custom: true }
+  }
+  return user
+}
+
 export function userGestionDomainIds(user) {
+  const accessUser = staffAccessUser(user)
   return GESTION_HOME_SHORTCUTS.filter((item) => item.staffPermissions)
-    .filter((item) => domainPermissions(item).some((permission) => can(user, permission)))
+    .filter((item) => domainPermissions(item).some((permission) => can(accessUser, permission)))
     .map((item) => item.id)
 }
 
-export function staffByGestionDomain(users = []) {
-  const staff = users
+export function gestionStaffEntries(users = []) {
+  return users
     .filter((user) => user && !isDisabledUser(user) && !isPendingPlacement(user))
-    .map((user) => ({
-      id: user.id,
-      nom: String(user.nom || '').trim() || 'Sans nom',
-      role: user.role || '',
-      domains: userGestionDomainIds(user),
-    }))
+    .map((user) => {
+      const accessUser = staffAccessUser(user)
+      return {
+        id: user.id,
+        nom: String(user.nom || '').trim() || 'Sans nom',
+        role: accessUser.role || user.role || '',
+        custom: Boolean(accessUser.custom),
+        domains: userGestionDomainIds(accessUser),
+      }
+    })
     .filter((user) => user.domains.length)
     .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
+}
 
+export function staffByGestionDomain(users = []) {
+  const staff = gestionStaffEntries(users)
   return GESTION_HOME_SHORTCUTS.filter((item) => item.staffPermissions).map((item) => ({
     id: item.id,
     title: item.title,
@@ -338,27 +356,6 @@ export function staffRoleGroups(people = []) {
     ? [{ id: 'sans-profil', label: 'Sans profil', people: byRole.get('') }]
     : []
   return [...known, ...extra, ...unlabeled]
-}
-
-function roleStem(value) {
-  return String(value || '')
-    .trim()
-    .toLowerCase()
-    .replace(/atrice$|ateur$|euse$|eur$|ure$|e$/, '')
-}
-
-function looksLikeRoleTitle(nom, label) {
-  const name = String(nom || '').trim().toLowerCase()
-  const title = String(label || '').trim().toLowerCase()
-  if (!name || !title) return false
-  if (name === title) return true
-  const nameStem = roleStem(name)
-  const titleStem = roleStem(title)
-  return Boolean(nameStem && nameStem === titleStem && nameStem.length >= 4)
-}
-
-export function visibleRoleNames(roleGroup) {
-  return (roleGroup?.people || []).filter((person) => !looksLikeRoleTitle(person.nom, roleGroup.label))
 }
 
 const SHORTCUT_AREA_IDS = {

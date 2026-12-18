@@ -791,6 +791,7 @@ describe('API HTTP', () => {
     assert.ok(adminRow)
     assert.equal(adminRow.login, undefined)
     assert.equal(adminRow.email, undefined)
+    assert.equal(adminRow.custom, false)
     assert.ok(adminRow.permissions.includes('items.read'))
 
     const person = await request(app, 'POST', '/api/people', {
@@ -812,6 +813,24 @@ describe('API HTTP', () => {
     const after = await request(app, 'GET', '/api/gestion/staff', { token: admin.body.token })
     const malo = after.body.find((entry) => entry.id === created.body.id)
     assert.equal(malo?.nom, 'Malo QUÉRÉ')
+
+    const libre = await request(app, 'POST', '/api/users', {
+      token: admin.body.token,
+      body: {
+        login: 'philippe.agenda',
+        password: 'motdepasse',
+        nom: 'Philippe Agenda',
+        role: 'membre',
+        custom: true,
+        permissions: ['agenda.read', 'agenda.write'],
+      },
+    })
+    assert.equal(libre.status, 200)
+    const withLibre = await request(app, 'GET', '/api/gestion/staff', { token: admin.body.token })
+    const philippe = withLibre.body.find((entry) => entry.id === libre.body.id)
+    assert.equal(philippe?.nom, 'Philippe Agenda')
+    assert.equal(philippe?.custom, true)
+    assert.ok(philippe?.permissions.includes('agenda.write'))
 
     const signup = await request(app, 'POST', '/api/auth/register', {
       body: {
