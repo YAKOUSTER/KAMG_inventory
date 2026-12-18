@@ -55,6 +55,8 @@ npm start
 
 Le serveur Express sert l’interface et l’API JSON (port `4173`, ou `PORT`).
 
+La production est **https://kamg.fr** (VPS OVH).
+
 ### Sur sterennfonseca.fr, sans casser AppMEUR
 
 **Mille et une Reines** est déjà à la racine (`https://sterennfonseca.fr/`) avec son API sur `/api` (processus Node au port 8000). Cette appli utilise aussi `/api` et `/uploads` : la mettre à la place d’AppMEUR casserait les deux.
