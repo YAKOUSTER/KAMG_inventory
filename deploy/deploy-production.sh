@@ -55,6 +55,9 @@ fi
 if [[ -f data/vapid.env ]]; then
   cp -a data/vapid.env "$BACKUP/vapid.env"
 fi
+if [[ -f data/smtp.env ]]; then
+  cp -a data/smtp.env "$BACKUP/smtp.env"
+fi
 chown -R www-data:www-data "$APP/data/backups" 2>/dev/null || true
 echo "Sauvegarde : $BACKUP"
 
