@@ -18,12 +18,14 @@ function isolateSmtpEnv(fn) {
     pass: process.env.KAMG_SMTP_PASS,
     port: process.env.KAMG_SMTP_PORT,
     from: process.env.KAMG_SMTP_FROM,
+    secure: process.env.KAMG_SMTP_SECURE,
   }
   delete process.env.KAMG_SMTP_HOST
   delete process.env.KAMG_SMTP_USER
   delete process.env.KAMG_SMTP_PASS
   delete process.env.KAMG_SMTP_PORT
   delete process.env.KAMG_SMTP_FROM
+  delete process.env.KAMG_SMTP_SECURE
   return Promise.resolve()
     .then(fn)
     .finally(() => {
@@ -37,6 +39,8 @@ function isolateSmtpEnv(fn) {
       else delete process.env.KAMG_SMTP_PORT
       if (previous.from != null) process.env.KAMG_SMTP_FROM = previous.from
       else delete process.env.KAMG_SMTP_FROM
+      if (previous.secure != null) process.env.KAMG_SMTP_SECURE = previous.secure
+      else delete process.env.KAMG_SMTP_SECURE
     })
 }
 
@@ -118,5 +122,34 @@ describe('mail mot de passe oublié', () => {
       const raw = await readFile(path.join(dir, 'smtp.env'), 'utf8')
       assert.match(raw, /KAMG_SMTP_PASS=secret-ovh/)
       assert.match(raw, /KAMG_SMTP_USER=bureau@kamg.fr/)
+    }))
+
+  it('enregistre le port 587 en STARTTLS', () =>
+    isolateSmtpEnv(async () => {
+      const dir = await mkdtemp(path.join(os.tmpdir(), 'kamg-mail-'))
+      const saved = saveMailSettings(
+        { host: 'ssl0.ovh.net', port: 587, user: 'nepasrepondre@sterennfonseca.fr', password: 'secret-ovh' },
+        { dataDir: dir },
+      )
+      assert.equal(saved.port, 587)
+      const raw = await readFile(path.join(dir, 'smtp.env'), 'utf8')
+      assert.match(raw, /KAMG_SMTP_PORT=587/)
+      assert.match(raw, /KAMG_SMTP_SECURE=0/)
+    }))
+
+  it('lit smtp.env avant les variables d’environnement figées', () =>
+    isolateSmtpEnv(async () => {
+      const dir = await mkdtemp(path.join(os.tmpdir(), 'kamg-mail-'))
+      saveMailSettings(
+        { host: 'ssl0.ovh.net', port: 587, user: 'boite@example.fr', password: 'from-file' },
+        { dataDir: dir },
+      )
+      process.env.KAMG_SMTP_PORT = '465'
+      process.env.KAMG_SMTP_PASS = 'from-env'
+      process.env.KAMG_SMTP_USER = 'stale@example.fr'
+      const status = getMailPublicStatus({ dataDir: dir })
+      assert.equal(status.port, 587)
+      assert.equal(status.user, 'boite@example.fr')
+      assert.equal(isMailConfigured({ dataDir: dir }), true)
     }))
 })

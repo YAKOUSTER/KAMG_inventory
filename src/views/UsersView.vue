@@ -16,7 +16,7 @@
       class="mb-4"
     >
       Les e-mails « mot de passe oublié » ne partent pas. En attendant, utilisez « Lien mot de passe » ci-dessous.
-      Pour l’envoi automatique, renseignez la boîte OVH du cercle (souvent <code>ssl0.ovh.net</code>, port 465).
+      Pour l’envoi automatique, renseignez la boîte OVH (souvent <code>ssl0.ovh.net</code>, port 587).
     </v-alert>
     <v-alert v-else-if="mailStatus?.configured" type="success" variant="tonal" class="mb-4">
       Les e-mails de réinitialisation partent depuis {{ mailStatus.user || mailStatus.from }}.
@@ -27,10 +27,12 @@
         <v-expansion-panel-title>E-mails de mot de passe oublié</v-expansion-panel-title>
         <v-expansion-panel-text>
           <p class="text-body-2 text-medium-emphasis mb-4">
-            Compte e-mail OVH du cercle (le même que la messagerie kamg.fr). Le mot de passe n’est jamais affiché.
+            Compte e-mail OVH (adresse complète, par ex. nepasrepondre@sterennfonseca.fr).
+            Serveur <code>ssl0.ovh.net</code>, port <strong>587</strong> (le 465 timeoute depuis le VPS).
+            Le mot de passe n’est jamais affiché.
           </p>
           <v-text-field v-model="mailForm.host" label="Serveur SMTP" placeholder="ssl0.ovh.net" hide-details class="mb-3" />
-          <v-text-field v-model="mailForm.port" label="Port" placeholder="465" hide-details class="mb-3" />
+          <v-text-field v-model="mailForm.port" label="Port" placeholder="587" hide-details class="mb-3" />
           <v-text-field v-model="mailForm.user" label="Identifiant (e-mail OVH)" type="email" hide-details class="mb-3" />
           <v-text-field
             v-model="mailForm.password"
@@ -233,7 +235,7 @@ async function loadMail() {
     const status = await api.mailStatus()
     mailStatus.value = status
     mailForm.host = status.host || 'ssl0.ovh.net'
-    mailForm.port = String(status.port || 465)
+    mailForm.port = String(status.port || 587)
     mailForm.user = status.user || ''
     mailForm.from = status.from || ''
     mailForm.password = ''

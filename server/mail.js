@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { GROUP_NAME } from '../src/domain/brand.js'
 
 const DEFAULT_HOST = 'ssl0.ovh.net'
-const DEFAULT_PORT = '465'
+const DEFAULT_PORT = '587'
+const STARTTLS_PORT = 587
 
 function dataDir() {
   return process.env.KAMG_DATA_DIR
@@ -48,19 +49,21 @@ function firstValue(sources, key) {
 
 export function getSmtpConfig(options = {}) {
   const file = readSmtpFile(options)
-  const host = firstValue([process.env, file], 'KAMG_SMTP_HOST')
-  const user = firstValue([process.env, file], 'KAMG_SMTP_USER')
-  const pass = firstValue([process.env, file], 'KAMG_SMTP_PASS')
-  const portRaw = firstValue([process.env, file], 'KAMG_SMTP_PORT') || DEFAULT_PORT
+  // File first: Comptes et accès writes smtp.env; systemd env is only a fallback.
+  const host = firstValue([file, process.env], 'KAMG_SMTP_HOST')
+  const user = firstValue([file, process.env], 'KAMG_SMTP_USER')
+  const pass = firstValue([file, process.env], 'KAMG_SMTP_PASS')
+  const portRaw = firstValue([file, process.env], 'KAMG_SMTP_PORT') || DEFAULT_PORT
   const port = Number(portRaw)
-  const secureFlag = firstValue([process.env, file], 'KAMG_SMTP_SECURE')
-  const from = firstValue([process.env, file], 'KAMG_SMTP_FROM')
+  const secureFlag = firstValue([file, process.env], 'KAMG_SMTP_SECURE')
+  const from = firstValue([file, process.env], 'KAMG_SMTP_FROM')
+  const resolvedPort = Number.isFinite(port) && port > 0 ? port : STARTTLS_PORT
   return {
     host,
     user,
     pass,
-    port: Number.isFinite(port) && port > 0 ? port : 465,
-    secure: secureFlag === '1' || String(portRaw) === '465' || port === 465,
+    port: resolvedPort,
+    secure: secureFlag === '1' || resolvedPort === 465,
     from: from || (user ? `${GROUP_NAME} <${user}>` : ''),
   }
 }
@@ -126,22 +129,40 @@ export function saveMailSettings(payload = {}, options = {}) {
   return getMailPublicStatus(options)
 }
 
+function isSmtpTimeout(error) {
+  const reason = String(error?.message || error || '').toLowerCase()
+  return reason.includes('timeout') || reason.includes('timed out') || reason.includes('etimedout')
+}
+
 export async function sendMail({ to, subject, text }, options = {}) {
   const recipient = String(to || '').trim()
   if (!recipient) return { sent: false, skipped: 'no-recipient' }
   if (!isMailConfigured(options)) return { sent: false, skipped: 'not-configured' }
   const config = getSmtpConfig(options)
+  const message = {
+    from: config.from || `${GROUP_NAME} <${config.user}>`,
+    to: recipient,
+    subject,
+    text,
+  }
   try {
     const transport = options.transport || (await createSmtpTransport(config))
-    await transport.sendMail({
-      from: config.from || `${GROUP_NAME} <${config.user}>`,
-      to: recipient,
-      subject,
-      text,
-    })
+    await transport.sendMail(message)
     return { sent: true }
   } catch (error) {
     const reason = error?.message || 'send-failed'
+    if (!options.transport && config.port === 465 && isSmtpTimeout(error)) {
+      console.warn('KAMG mail : port 465 injoignable, essai du 587 STARTTLS')
+      try {
+        const fallback = await createSmtpTransport({ ...config, port: STARTTLS_PORT, secure: false })
+        await fallback.sendMail(message)
+        return { sent: true }
+      } catch (retryError) {
+        const retryReason = retryError?.message || reason
+        console.warn('KAMG mail : envoi impossible —', retryReason)
+        return { sent: false, skipped: 'send-failed', error: retryReason }
+      }
+    }
     console.warn('KAMG mail : envoi impossible —', reason)
     return { sent: false, skipped: 'send-failed', error: reason }
   }
