@@ -7,6 +7,8 @@ import {
   gestionHomeShortcuts,
   linkMatchesPath,
   staffByGestionDomain,
+  staffRoleGroups,
+  visibleRoleNames,
   toolbarLinksForArea,
   userGestionDomainIds,
   visibleGestionAreas,
@@ -179,6 +181,26 @@ describe('navigation gestion', () => {
     )
     assert.ok(!groups.find((group) => group.id === 'membres').people.some((person) => person.nom === 'Nora Membre'))
     assert.ok(!groups.find((group) => group.id === 'infos').people.some((person) => person.nom === 'Yan Inactif'))
+    const calendrierRoles = staffRoleGroups(groups.find((group) => group.id === 'calendrier').people)
+    assert.deepEqual(
+      calendrierRoles.map((role) => role.label),
+      ['Administrateur', 'Gestion', 'Membre'],
+    )
+    assert.equal(calendrierRoles[0].people[0].nom, 'Anna Le Gall')
+    assert.deepEqual(
+      visibleRoleNames({
+        label: 'Administrateur',
+        people: [{ id: 'seed', nom: 'Administrateur' }, { id: 'a', nom: 'Anna Le Gall' }],
+      }).map((person) => person.nom),
+      ['Anna Le Gall'],
+    )
+    assert.deepEqual(
+      visibleRoleNames({
+        label: 'Lecteur',
+        people: [{ id: 'l', nom: 'Lecture' }],
+      }),
+      [],
+    )
   })
 
   it('garde le tableau de bord Membres comme atterrissage, même avec des inscriptions en attente', () => {

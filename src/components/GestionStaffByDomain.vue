@@ -10,7 +10,12 @@
           <h3 class="home-staff__title">{{ group.title }}</h3>
         </div>
         <ul v-if="group.people.length" class="home-staff__list">
-          <li v-for="person in group.people" :key="person.id">{{ person.nom }}</li>
+          <li v-for="roleGroup in staffRoleGroups(group.people)" :key="roleGroup.id" class="home-staff__role-block">
+            <div class="home-staff__role">{{ roleGroup.label }}</div>
+            <ul v-if="visibleRoleNames(roleGroup).length" class="home-staff__names">
+              <li v-for="person in visibleRoleNames(roleGroup)" :key="person.id">{{ person.nom }}</li>
+            </ul>
+          </li>
         </ul>
         <p v-else class="home-staff__empty">Personne pour le moment</p>
       </article>
@@ -20,7 +25,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { staffByGestionDomain } from '@/domain/gestionNav'
+import { staffByGestionDomain, staffRoleGroups, visibleRoleNames } from '@/domain/gestionNav'
 import { api } from '@/services/api'
 
 const staff = ref([])
@@ -93,10 +98,31 @@ const groups = computed(() => staffByGestionDomain(staff.value))
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 10px;
   color: var(--kamg-ink);
   font-size: 0.92rem;
   line-height: 1.35;
+}
+
+.home-staff__role-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home-staff__role {
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--kamg-ink);
+}
+
+.home-staff__names {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .home-staff__empty {
