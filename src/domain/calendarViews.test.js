@@ -180,6 +180,39 @@ describe('événements sur plusieurs jours', () => {
     assert.deepEqual(eventSpanDays(untilMidnight), ['2026-09-11', '2026-09-12', '2026-09-13'])
   })
 
+  it('garde un fest-noz qui se termine à 1 h sur le jour de début', () => {
+    const fest = {
+      id: 'fest',
+      titre: 'Fest-noz',
+      debut: new Date(2026, 0, 16, 21, 0).toISOString(),
+      fin: new Date(2026, 0, 17, 1, 0).toISOString(),
+    }
+    assert.equal(isMultiDayEvent(fest), false)
+    assert.equal(eventEndDay(fest), '2026-01-16')
+    assert.deepEqual(eventSpanDays(fest), ['2026-01-16'])
+    const byDay = groupEventsByDay([fest], { span: true })
+    assert.equal(eventsOnDay(byDay, '2026-01-16').length, 1)
+    assert.equal(eventsOnDay(byDay, '2026-01-17').length, 0)
+    assert.match(eventTimeLabel(fest), /21:00/)
+    assert.match(eventTimeLabel(fest), /01:00/)
+    assert.equal(eventDateBadge(fest).multi, false)
+    assert.match(displayEventWhen(fest), /vendredi|samedi|dimanche/i)
+    assert.ok(!/Du /.test(displayEventWhen(fest)))
+  })
+
+  it('ne retire que la fin de nuit d’un week-end, pas les vrais jours suivants', () => {
+    const weekendUntilDawn = {
+      debut: new Date(2026, 8, 11, 18, 0).toISOString(),
+      fin: new Date(2026, 8, 13, 1, 0).toISOString(),
+    }
+    assert.deepEqual(eventSpanDays(weekendUntilDawn), ['2026-09-11', '2026-09-12'])
+    const untilAfternoon = {
+      debut: new Date(2026, 8, 11, 18, 0).toISOString(),
+      fin: new Date(2026, 8, 13, 16, 0).toISOString(),
+    }
+    assert.deepEqual(eventSpanDays(untilAfternoon), ['2026-09-11', '2026-09-12', '2026-09-13'])
+  })
+
   it('affiche l’événement chaque jour du calendrier, une seule fois en liste', () => {
     const byDay = groupEventsByDay([weekend], { span: true })
     assert.equal(eventsOnDay(byDay, '2026-09-11').length, 1)
