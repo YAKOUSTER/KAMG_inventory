@@ -55,7 +55,7 @@ npm start
 
 Le serveur Express sert l’interface et l’API JSON (port `4173`, ou `PORT`).
 
-La production est **https://kamg.fr** (VPS OVH). Vercel n’est plus utilisé : `vercel.json` coupe seulement l’ancienne intégration GitHub qui affichait un check rouge sur les pull requests.
+La production est **https://kamg.fr** (VPS OVH).
 
 ### Sur sterennfonseca.fr, sans casser AppMEUR
 

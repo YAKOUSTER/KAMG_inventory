@@ -38,6 +38,6 @@ yarn-error.log*
 *.cache/
 .vite/
 
-# Ancien cache local (Vercel n’héberge plus KAMG)
+# Caches locaux
 .supabase/
 .vercel/
